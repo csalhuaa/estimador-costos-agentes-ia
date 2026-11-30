@@ -87,6 +87,12 @@ def problemas(lista) -> None:
 
 
 _GRUPOS = ("Proyecto", "Factores COCOMO", "Agentes de IA", "Estudios")
+_ICONO = {
+    "Proyecto": "folder_open",
+    "Factores COCOMO": "tune",
+    "Agentes de IA": "smart_toy",
+    "Estudios": "menu_book",
+}
 _EJEMPLO = {
     "proyecto:Size": "Solo tú lo sabes. Ej.: 0.38 = 380 líneas de código",
 }
@@ -112,161 +118,245 @@ def _pide(s) -> bool:
     return s.requiere_usuario or _es_moneda_distinta(s)
 
 
-def _chip(texto: str, clase: str) -> str:
-    return f'<span class="ec-badge {clase}">{html(texto)}</span>'
-
-
-def _celda_nombre(s) -> str:
-    fuente = _EJEMPLO.get(s.clave, s.fuente) if s.requiere_usuario else s.fuente
+def _rango_html(trio) -> str:
+    """Min–expected–max drawn as a small range bar."""
+    lo, mid, hi = (float(x) for x in trio)
+    tope = max(hi, 1e-9) * 1.12
+    pos = lambda v: max(0.0, min(100.0, v / tope * 100))
     return (
-        f'<div class="ec-rn"><b>{html(s.etiqueta)}</b>'
-        f'<span class="ec-why">{html(s.motivo)}</span>'
-        f'<span class="ec-src" title="{html(fuente)}">{html(fuente)}</span></div>'
+        '<div class="ec-range">'
+        f'<div class="bar"><div class="span" style="left:{pos(lo):.1f}%;width:{max(pos(hi) - pos(lo), 1.2):.1f}%"></div>'
+        f'<div class="pt" style="left:{pos(mid):.1f}%"></div></div>'
+        f'<div class="lbl"><span>mín <b>{_fmt(lo)}</b></span><span>esperado <b>{_fmt(mid)}</b></span>'
+        f"<span>máx <b>{_fmt(hi)}</b></span></div></div>"
     )
 
 
-def _fila(s, clave_base: str, intento: bool, trio: bool):
-    """One table row. Returns (value, error message or None)."""
-    error = None
-    with st.container(key=f"ecr_{clave_base}"):
-        if trio:
-            c_nom, c1, c2, c3, c_est = st.columns([2.5, 0.85, 0.85, 0.85, 1.05], vertical_alignment="center")
-        else:
-            c_nom, c_val, c_est = st.columns([2.5, 2.55, 1.05], vertical_alignment="center")
-        c_nom.markdown(_celda_nombre(s), unsafe_allow_html=True)
+def _validar(s, valor):
+    """Error message for a value, or None."""
+    if s.tipo == "trio":
+        if valor is None or any(v is None for v in valor):
+            return "Completa mínimo, esperado y máximo"
+        if not valor[0] <= valor[1] <= valor[2]:
+            return "Debe cumplirse mín ≤ esperado ≤ máx"
+        return None
+    if _es_moneda_distinta(s):
+        return None if valor == "USD" else "Marca la casilla o convierte tus montos"
+    if s.tipo == "texto":
+        return None if valor and str(valor).strip() else "Escribe un valor"
+    if valor is None:
+        return None if s.extra.get("opcional") else "Falta este dato"
+    if valor <= 0 and not s.clave.startswith("estudios:"):
+        return "Debe ser mayor que 0"
+    return None
 
-        if trio:
-            valores = [
-                col.number_input(
-                    nombre, value=float(v), min_value=0.0, format="%g", step=0.01,
-                    key=f"{clave_base}_{suf}", label_visibility="collapsed",
-                )
-                for col, nombre, v, suf in zip(
-                    (c1, c2, c3), ("Mínimo", "Esperado", "Máximo"), s.recomendado, ("mi", "es", "ma")
-                )
-            ]
-            if not valores[0] <= valores[1] <= valores[2]:
-                error = "Mín ≤ Esperado ≤ Máx"
-            valor = tuple(float(x) for x in valores)
-        elif _es_moneda_distinta(s):
-            ok = c_val.checkbox("Mis montos ya están en USD", key=f"{clave_base}_ok")
-            valor = "USD"
-            if not ok:
-                error = "Marca la casilla o convierte tus montos"
-        elif s.tipo == "texto" and s.clave.startswith("estudios:M"):
-            valor = c_val.selectbox(
-                "Valor", ["Por revisar", "Si", "No"], key=f"{clave_base}_sel",
-                label_visibility="collapsed",
+
+def _guardar(store, clave, widget_key, transformar=lambda x: x):
+    """on_change callback: keep the edit even when the card is filtered out."""
+    def _cb():
+        store[clave] = transformar(st.session_state.get(widget_key))
+    return _cb
+
+
+def _tarjeta(s, idx: str, store: dict, intento: bool):
+    """Interactive card. Returns (value used, error or None)."""
+    pide = _pide(s)
+    personal = store.get(f"{s.clave}::mio", pide)
+    valor = store.get(s.clave, None if pide else s.recomendado)
+    if _es_moneda_distinta(s) and s.clave not in store:
+        valor = None
+    error = _validar(s, valor)
+    estado = "bad" if (error and intento) else ("need" if error else ("own" if personal and not pide else "ok"))
+    texto_estado = {
+        "bad": error,
+        "need": "Escríbelo" if s.requiere_usuario else "Confírmalo",
+        "own": "Tu valor",
+        "ok": "Listo" if pide else "Recomendado",
+    }[estado]
+    with st.container(border=True, key=f"ecc_{estado}_{idx}"):
+        icono = _ICONO.get(s.grupo, "info")
+        st.markdown(
+            f'<div class="ec-card-h"><span class="ec-ic">{icono}</span>'
+            f'<div class="t"><b>{html(s.etiqueta)}</b><span class="why">{html(s.motivo)}</span></div>'
+            f'<span class="ec-badge {estado}">{html(texto_estado)}</span></div>',
+            unsafe_allow_html=True,
+        )
+        if not pide:
+            cambiar = st.toggle(
+                "Usar otro valor",
+                value=personal,
+                key=f"{idx}_mio",
+                on_change=_guardar(store, f"{s.clave}::mio", f"{idx}_mio"),
             )
-        elif s.tipo == "texto":
-            valor = c_val.text_input(
-                "Valor", value="" if s.recomendado is None else _fmt(s.recomendado),
-                key=f"{clave_base}_txt", label_visibility="collapsed",
-            ).strip()
-            if not valor:
-                error = "Escribe un valor"
+            if not cambiar:
+                valor = s.recomendado
+                store.pop(s.clave, None)
         else:
+            cambiar = True
+
+        if not cambiar:
+            cuerpo = (
+                _rango_html(s.recomendado)
+                if s.tipo == "trio"
+                else f'<div class="ec-big{" txt" if s.tipo == "texto" or s.recomendado is None else ""}" '
+                f'title="{html(_fmt(s.recomendado))}">'
+                f'{html(_fmt(s.recomendado) if s.recomendado is not None else "Vacío (opcional)")}</div>'
+            )
+            st.markdown(cuerpo, unsafe_allow_html=True)
+        elif s.tipo == "trio":
+            base = valor if valor is not None else s.recomendado
+            cols = st.columns(3, gap="small")
+            nuevos = []
+            for col, nombre, v, suf in zip(cols, ("Mínimo", "Esperado", "Máximo"), base, ("mi", "es", "ma")):
+                k = f"{idx}_{suf}"
+                nuevos.append(col.number_input(nombre, value=float(v), min_value=0.0, format="%g", step=0.01, key=k))
+            valor = tuple(float(x) for x in nuevos)
+            store[s.clave] = valor
+            st.markdown(_rango_html(valor) if not _validar(s, valor) else "", unsafe_allow_html=True)
+        elif _es_moneda_distinta(s):
+            k = f"{idx}_ok"
+            ok = st.checkbox(
+                "Mis montos ya están en USD", value=valor == "USD", key=k,
+                on_change=_guardar(store, s.clave, k, lambda x: "USD" if x else None),
+            )
+            valor = "USD" if ok else None
+            store[s.clave] = valor
+        elif s.tipo == "texto" and s.clave.startswith("estudios:M"):
+            k = f"{idx}_sel"
+            opciones = ["Por revisar", "Si", "No"]
+            actual = valor if valor in opciones else "Por revisar"
+            valor = st.selectbox("Valor", opciones, index=opciones.index(actual), key=k, label_visibility="collapsed")
+            store[s.clave] = valor
+        elif s.tipo == "texto":
+            k = f"{idx}_txt"
+            valor = st.text_input(
+                "Valor", value="" if valor is None else _fmt(valor), key=k, label_visibility="collapsed"
+            ).strip()
+            store[s.clave] = valor
+        else:
+            k = f"{idx}_num"
             opcional = bool(s.extra.get("opcional"))
-            valor = c_val.number_input(
+            valor = st.number_input(
                 "Valor",
-                value=None if s.recomendado is None else float(s.recomendado),
+                value=None if valor is None else float(valor),
                 min_value=0.0, format="%g",
                 step=1.0 if s.clave.endswith("n_u") else 0.01,
                 placeholder="Opcional: déjalo vacío" if opcional else "Escribe el valor aquí",
-                key=f"{clave_base}_num", label_visibility="collapsed",
+                key=k, label_visibility="collapsed",
             )
-            if valor is None and not opcional:
-                error = "Falta este dato"
-            elif valor is not None and valor <= 0 and not s.clave.startswith("estudios:"):
-                error = "Debe ser mayor que 0"
+            store[s.clave] = valor
 
-        if error and (intento or _pide(s)):
-            chip = _chip(error if intento else ("Escríbelo" if s.requiere_usuario else "Confírmalo"),
-                         "bad" if intento else "need")
-        elif _pide(s):
-            chip = _chip("Listo", "ok")
-        else:
-            chip = _chip("Recomendado", "ok")
-        c_est.markdown(chip, unsafe_allow_html=True)
-    return valor, error
+        fuente = _EJEMPLO.get(s.clave, s.fuente) if s.requiere_usuario else s.fuente
+        st.markdown(f'<div class="ec-card-f" title="{html(fuente)}">{html(fuente)}</div>', unsafe_allow_html=True)
+    return valor, _validar(s, valor)
 
 
-def _cabecera(columnas, titulos) -> None:
-    cols = st.columns(columnas)
-    for col, titulo in zip(cols, titulos):
-        col.markdown(f'<div class="ec-th">{html(titulo)}</div>', unsafe_allow_html=True)
+def _anillo(hechos: int, total: int, color: str) -> str:
+    """Small SVG progress ring."""
+    frac = hechos / total if total else 1
+    r, c = 30, 2 * 3.14159 * 30
+    return (
+        f'<svg width="76" height="76" viewBox="0 0 76 76" class="ec-ring">'
+        f'<circle cx="38" cy="38" r="{r}" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width="7"/>'
+        f'<circle cx="38" cy="38" r="{r}" fill="none" stroke="{color}" stroke-width="7" stroke-linecap="round" '
+        f'stroke-dasharray="{c * frac:.1f} {c:.1f}" transform="rotate(-90 38 38)"/>'
+        f'<text x="38" y="43" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">{hechos}/{total}</text></svg>'
+    )
 
 
 def asistente(diagnostico, errores_confirmacion=None, al_confirmar=None):
-    """Guided review: one row per problem, recommended value already filled in.
+    """Interactive review: filterable cards with the recommended value already chosen.
 
     When the user presses Calcular and nothing is missing, ``al_confirmar(valores)``
-    runs right here (with visible progress next to the button) and the page reruns.
-    Without ``al_confirmar`` the confirmed values are returned instead.
+    runs here (progress next to the button) and the page reruns. Without
+    ``al_confirmar`` the confirmed values are returned instead.
     """
     sug = diagnostico.sugerencias
     orden = lambda s: (not _pide(s), _GRUPOS.index(s.grupo) if s.grupo in _GRUPOS else 9)
-    simples = sorted((s for s in sug if s.tipo in ("numero", "texto")), key=orden)
-    trios = sorted((s for s in sug if s.tipo == "trio"), key=orden)
+    items = sorted((s for s in sug if s.tipo != "accion"), key=orden)
     acciones = [s for s in sug if s.tipo == "accion"]
     pend = diagnostico.pendientes
-    pedir = [s for s in simples if _pide(s)]
     huella = (st.session_state.get("file_hash") or "x")[:10]
     marca_intento = f"asis_intento_{huella}"
     intento = bool(st.session_state.get(marca_intento))
-    total = len(simples) + len(trios)
+    store = st.session_state.setdefault(f"asis_store_{huella}", {})
 
+    # Current values (from the store) decide progress before rendering the cards.
+    def actual(s):
+        if s.clave in store and (_pide(s) or store.get(f"{s.clave}::mio")):
+            return store[s.clave]
+        return None if _pide(s) else s.recomendado
+
+    errores_previos = {s.clave: _validar(s, actual(s)) for s in items}
+    total = len(items)
+    cabecera = st.empty()  # filled after the cards, so it reflects the latest edits
+
+    lista, lado = st.columns([3.1, 1], gap="medium")
+    with lista:
+        conteo = {g: sum(s.grupo == g for s in items) for g in _GRUPOS}
+        opciones = [f"Todo · {total}"]
+        faltan = [s for s in items if errores_previos[s.clave]]
+        if faltan:
+            opciones.append(f"Por completar · {len(faltan)}")
+        opciones += [f"{g} · {n}" for g, n in conteo.items() if n]
+        filtro = st.segmented_control(
+            "Filtrar", opciones, default=opciones[1] if faltan else opciones[0],
+            key=f"asis_filtro_{huella}_{len(faltan) > 0}", label_visibility="collapsed",
+        ) or opciones[0]
+        if filtro.startswith("Por completar"):
+            visibles = [s for s in items if errores_previos[s.clave]]
+        elif filtro.startswith("Todo"):
+            visibles = items
+        else:
+            grupo = filtro.split(" · ")[0]
+            visibles = [s for s in items if s.grupo == grupo]
+
+        with st.container(key="eca_lista"):
+            cols = st.columns(2, gap="small")
+            for n, s in enumerate(visibles):
+                idx = f"as_{huella}_{items.index(s)}"
+                with cols[n % 2]:
+                    _tarjeta(s, idx, store, intento)
+            if not visibles:
+                st.success("¡Nada pendiente aquí!", icon=":material/check_circle:")
+
+    # Values for every item, including the ones filtered out of view.
+    valores: dict = {}
+    errores: list[str] = []
+    for s in items:
+        v = actual(s)
+        e = _validar(s, v)
+        if e:
+            errores.append(f"{s.etiqueta}: {e}")
+        elif v is not None or s.extra.get("opcional"):
+            valores[s.clave] = v
+    hechos = total - len(errores)
     if pend:
-        titulo = f"Corrige {len(pend)} error(es) en tu Excel para poder calcular"
-        bajada = "Lo demás ya tiene un valor recomendado. Mira el panel de la derecha."
-    elif pedir:
-        titulo = f"Falta{'n' if len(pedir) > 1 else ''} {len(pedir)} dato(s) que solo tú conoces"
-        bajada = "Complétalo(s) en las filas naranjas. El resto ya tiene un valor recomendado."
+        titulo, bajada, tono = (
+            f"Corrige {len(pend)} error(es) en tu Excel para poder calcular",
+            "Lo demás ya tiene un valor recomendado.", "bad",
+        )
+    elif errores:
+        titulo = f"Falta{'n' if len(errores) > 1 else ''} {len(errores)} dato(s) para calcular"
+        bajada = f"Completamos {hechos} de {total} con valores recomendados. Completa lo que está en naranja."
+        tono = "need"
     else:
         titulo = f"Completamos {total} dato(s) de tu Excel"
-        bajada = "Revisa los valores recomendados (puedes cambiarlos) y pulsa Calcular."
-    paso1 = "bad" if pend else ("need" if pedir else "ok")
-    st.markdown(
+        bajada = "Todo listo. Revisa si quieres (activa «Usar otro valor» para cambiar uno) y pulsa Calcular."
+        tono = "ok"
+    cabecera.markdown(
         f'<div class="ec-wiz"><div class="ec-wiz-t"><h2>{html(titulo)}</h2><p>{html(bajada)}</p></div>'
-        f'<div class="ec-steps2"><span class="s {paso1} on">1 Revisa</span><i></i>'
+        f'<div class="ec-steps2"><span class="s {tono} on">1 Revisa</span><i></i>'
         f'<span class="s">2 Calcula</span><i></i><span class="s">3 Resultado</span></div></div>',
         unsafe_allow_html=True,
     )
 
-    lista, lado = st.columns([3.1, 1], gap="medium")
-    valores: dict = {}
-    errores: list[str] = []
-    with lista, st.container(key="eca_lista", border=True):
-        indice = 0
-        if simples:
-            st.markdown('<div class="ec-sec2">Datos del proyecto</div>', unsafe_allow_html=True)
-            _cabecera([2.5, 2.55, 1.05], ["Dato · qué pasaba · de dónde sale", "Valor que usaremos", "Estado"])
-            for s in simples:
-                valor, error = _fila(s, f"as_{huella}_{indice}", intento, trio=False)
-                indice += 1
-                if error:
-                    errores.append(f"{s.etiqueta}: {error}")
-                elif valor is not None or s.extra.get("opcional"):
-                    valores[s.clave] = valor
-        if trios:
-            st.markdown('<div class="ec-sec2">Parámetros de los agentes de IA</div>', unsafe_allow_html=True)
-            _cabecera([2.5, 0.85, 0.85, 0.85, 1.05], ["Parámetro · qué pasaba · de dónde sale", "Mínimo", "Esperado", "Máximo", "Estado"])
-            for s in trios:
-                valor, error = _fila(s, f"as_{huella}_{indice}", intento, trio=True)
-                indice += 1
-                if error:
-                    errores.append(f"{s.etiqueta}: {error}")
-                else:
-                    valores[s.clave] = valor
-
     with lado, st.container(border=True, key="eca_lado"):
-        listos = total - len(pedir)
+        color = "var(--ec-neg)" if pend else ("var(--ec-warn)" if errores else "var(--ec-pos)")
         st.markdown(
-            '<div class="ec-sum">'
-            f'<div><span class="ec-dot ok"></span><b>{listos}</b> recomendado(s)</div>'
-            + (f'<div><span class="ec-dot need"></span><b>{len(pedir)}</b> para completar</div>' if pedir else "")
-            + (f'<div><span class="ec-dot bad"></span><b>{len(pend)}</b> error(es) en el Excel</div>' if pend else "")
-            + "</div>",
+            f'<div class="ec-prog">{_anillo(hechos, total, color)}<div>'
+            f'<b>{"Listo para calcular" if not errores and not pend else "Casi listo"}</b>'
+            f'<span>{hechos} de {total} datos completos</span></div></div>',
             unsafe_allow_html=True,
         )
         for s in acciones:
@@ -278,6 +368,7 @@ def asistente(diagnostico, errores_confirmacion=None, al_confirmar=None):
                 )
             else:
                 valores[s.clave] = True
+                st.caption(f"Se agregarán hojas que faltaban ({', '.join(s.recomendado)}).")
         if pend:
             st.markdown('<div class="ec-err"><b>Corrige en tu Excel y vuelve a subirlo:</b></div>', unsafe_allow_html=True)
             _lista_problemas(pend, alto=min(70 * len(pend) + 10, 240))
@@ -298,6 +389,8 @@ def asistente(diagnostico, errores_confirmacion=None, al_confirmar=None):
                 + "<br>".join(f"· {html(e)}" for e in errores[:6]) + "</div>",
                 unsafe_allow_html=True,
             )
+        elif errores:
+            st.caption(f"{len(errores)} para completar · usa el filtro «Por completar».")
         elif not pend:
             st.caption("Tu Excel original no se modifica.")
 

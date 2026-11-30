@@ -400,7 +400,7 @@ def test_assistant_asks_for_size_explains_what_is_missing_then_calculates():
     sug = {s.clave: s for s in at.session_state["diagnostico"].sugerencias}
     assert sug["proyecto:Size"].requiere_usuario
     assert sug["proyecto:Size"].recomendado is None
-    assert "para completar" in _html(at)
+    assert "para calcular" in _html(at)
     # The button is never a dead end: pressing it says exactly what is missing.
     boton = _boton(at, "btn_confirmar")
     assert not boton.disabled

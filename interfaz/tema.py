@@ -200,44 +200,74 @@ header[data-testid="stHeader"] { height: 2.4rem; background: transparent; }
 .ec-step.ok { border-color: color-mix(in srgb, var(--ec-blue) 50%, transparent); color: var(--ec-blue); }
 .ec-step.need { border-color: color-mix(in srgb, var(--ec-warn) 60%, transparent); color: var(--ec-warn); }
 .ec-step.bad { border-color: color-mix(in srgb, var(--ec-neg) 55%, transparent); color: var(--ec-neg); }
-/* assistant: guided review table */
+/* assistant: interactive cards */
 .ec-wiz { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
-.ec-wiz h2 { font-size: 1.15rem !important; font-weight: 650 !important; margin: 0 !important; padding: 0 !important; }
+.ec-wiz h2 { font-size: 1.18rem !important; font-weight: 650 !important; margin: 0 !important; padding: 0 !important; }
 .ec-wiz p { margin: 0.15rem 0 0; font-size: 0.85rem; opacity: 0.72; }
 .ec-steps2 { display: flex; align-items: center; gap: 0.4rem; }
 .ec-steps2 i { width: 1.4rem; height: 1px; background: var(--ec-line); }
 .ec-steps2 .s { font-size: 0.76rem; font-weight: 600; padding: 0.25rem 0.7rem; border-radius: 99px; border: 1px solid var(--ec-line); opacity: 0.55; }
-.ec-steps2 .s.on { opacity: 1; color: #fff; border-color: transparent; background: var(--ec-blue); }
+.ec-steps2 .s.on { opacity: 1; color: #fff; border-color: transparent; background: var(--ec-pos); }
 .ec-steps2 .s.on.need { background: var(--ec-warn); } .ec-steps2 .s.on.bad { background: var(--ec-neg); }
-.st-key-eca_lista { height: auto !important; max-height: var(--ec-h-asis) !important; overflow-y: auto !important; flex: 0 0 auto !important; }
-.st-key-eca_lista [data-testid="stVerticalBlock"] { gap: 0 !important; }
-/* rows must never shrink: the list scrolls inside its box instead */
+
+.st-key-eca_lista { height: auto !important; max-height: calc(var(--ec-h-asis) - 2.6rem) !important; overflow-y: auto !important; flex: 0 0 auto !important; padding: 0.15rem 0.35rem 0.3rem 0.1rem; }
 .st-key-eca_lista *:not(input):not(textarea) { flex-shrink: 0 !important; }
-.st-key-eca_lista [data-testid="stLayoutWrapper"], [class*="st-key-ecr_"] { min-height: auto !important; height: auto !important; }
+.st-key-eca_lista [data-testid="stVerticalBlock"] { gap: 0.6rem !important; }
 .st-key-eca_lado { height: auto !important; }
-.ec-sec2 { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.55; margin: 0.4rem 0 0.2rem; }
-.ec-th { font-size: 0.72rem; font-weight: 600; opacity: 0.55; padding-bottom: 0.3rem; border-bottom: 1.5px solid var(--ec-line); }
-[class*="st-key-ecr_"] { padding: 0.45rem 0 !important; border-bottom: 1px solid var(--ec-line); }
-[class*="st-key-ecr_"] [data-testid="stHorizontalBlock"] { gap: 0.6rem !important; }
-[class*="st-key-ecr_"] [data-testid="stNumberInputStepDown"], [class*="st-key-ecr_"] [data-testid="stNumberInputStepUp"] { display: none !important; }
-[class*="st-key-ecr_"] input { font-family: var(--ec-mono) !important; font-size: 0.86rem !important; }
-[class*="st-key-ecr_"] [data-testid="stCheckbox"] label p { font-size: 0.82rem !important; }
-.ec-rn { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
-.ec-rn b { font-size: 0.86rem; font-weight: 600; }
-.ec-why { font-size: 0.72rem; color: var(--ec-warn); }
-.ec-src { font-size: 0.7rem; opacity: 0.55; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ec-badge { display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 0.18rem 0.55rem; border-radius: 99px; white-space: nowrap; }
+
+[class*="st-key-ecc_"] {
+  border-radius: 0.95rem !important; background: var(--ec-soft); border-left-width: 4px !important;
+  transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; height: auto !important; min-height: auto !important;
+}
+[class*="st-key-ecc_"]:hover { box-shadow: 0 6px 18px -10px rgba(0,0,0,.25); transform: translateY(-1px); }
+[class*="st-key-ecc_ok_"] { border-left-color: var(--ec-pos) !important; }
+[class*="st-key-ecc_own_"] { border-left-color: var(--ec-blue) !important; }
+[class*="st-key-ecc_need_"] { border-left-color: var(--ec-warn) !important; background: color-mix(in srgb, var(--ec-warn) 6%, transparent); }
+[class*="st-key-ecc_bad_"] { border-left-color: var(--ec-neg) !important; background: color-mix(in srgb, var(--ec-neg) 6%, transparent); }
+[class*="st-key-ecc_"] [data-testid="stVerticalBlock"] { gap: 0.45rem !important; }
+[class*="st-key-ecc_"] [data-testid="stNumberInputStepDown"], [class*="st-key-ecc_"] [data-testid="stNumberInputStepUp"] { display: none !important; }
+[class*="st-key-ecc_"] input { font-family: var(--ec-mono) !important; font-size: 0.9rem !important; }
+[class*="st-key-ecc_"] label p { font-size: 0.74rem !important; opacity: 0.75; }
+[class*="st-key-ecc_"] [data-testid="stToggle"] label p, [class*="st-key-ecc_"] [data-testid="stCheckbox"] label p { font-size: 0.78rem !important; opacity: 0.85; }
+
+.ec-card-h { display: flex; align-items: flex-start; gap: 0.6rem; margin-bottom: 0.5rem; }
+.ec-card-h .t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.ec-card-h .t b { font-size: 0.9rem; font-weight: 650; }
+.ec-card-h .why { font-size: 0.72rem; color: var(--ec-warn); }
+.ec-ic {
+  font-family: 'Material Symbols Rounded' !important; font-size: 1.15rem; line-height: 1; flex-shrink: 0;
+  width: 2rem; height: 2rem; border-radius: 0.6rem; display: grid; place-items: center;
+  color: var(--ec-blue); background: color-mix(in srgb, var(--ec-blue) 12%, transparent);
+}
+.ec-big { font-family: var(--ec-mono); font-size: 1.4rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25;
+  margin: 0.1rem 0 0.55rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ec-big.txt { font-size: 1rem; }
+.ec-range { margin-bottom: 0.45rem; }
+.ec-card-f { font-size: 0.7rem; opacity: 0.55; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.ec-range { padding: 0.35rem 0 0.1rem; }
+.ec-range .bar { position: relative; height: 0.5rem; border-radius: 99px; background: var(--ec-line); }
+.ec-range .span { position: absolute; top: 0; bottom: 0; border-radius: 99px; background: color-mix(in srgb, var(--ec-blue) 55%, transparent); }
+.ec-range .pt { position: absolute; top: 50%; width: 0.95rem; height: 0.95rem; border-radius: 99px; transform: translate(-50%, -50%); background: var(--ec-blue); border: 2px solid var(--background-color, #fff); box-shadow: 0 0 0 1px var(--ec-blue); }
+.ec-range .lbl { display: flex; justify-content: space-between; margin-top: 0.45rem; font-size: 0.72rem; opacity: 0.8; }
+.ec-range .lbl b { font-family: var(--ec-mono); font-size: 0.85rem; }
+
+.ec-badge { display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 0.18rem 0.55rem; border-radius: 99px; white-space: nowrap; flex-shrink: 0; }
 .ec-badge.ok { color: var(--ec-pos); background: color-mix(in srgb, var(--ec-pos) 12%, transparent); }
+.ec-badge.own { color: var(--ec-blue); background: color-mix(in srgb, var(--ec-blue) 12%, transparent); }
 .ec-badge.need { color: var(--ec-warn); background: color-mix(in srgb, var(--ec-warn) 15%, transparent); }
-.ec-badge.bad { color: var(--ec-neg); background: color-mix(in srgb, var(--ec-neg) 12%, transparent); white-space: normal; }
+.ec-badge.bad { color: var(--ec-neg); background: color-mix(in srgb, var(--ec-neg) 12%, transparent); white-space: normal; max-width: 9rem; text-align: right; }
+
+.ec-prog { display: flex; align-items: center; gap: 0.8rem; }
+.ec-prog b { display: block; font-size: 0.95rem; }
+.ec-prog span { font-size: 0.78rem; opacity: 0.68; }
+.ec-ring circle { transition: stroke-dasharray .4s ease; }
 .ec-err { font-size: 0.78rem; color: var(--ec-neg); line-height: 1.5; }
-.ec-sum { display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.86rem; }
-.ec-dot { display: inline-block; width: 0.55rem; height: 0.55rem; border-radius: 99px; margin-right: 0.45rem; }
-.ec-dot.ok { background: var(--ec-pos); } .ec-dot.need { background: var(--ec-warn); } .ec-dot.bad { background: var(--ec-neg); }
-.st-key-btn_confirmar button { min-height: 3rem; border-radius: 0.7rem !important; }
+.st-key-btn_confirmar button { min-height: 3rem; border-radius: 0.75rem !important; }
 .st-key-btn_confirmar button p { font-size: 1rem !important; font-weight: 600; }
 .st-key-ec_ctx [data-testid="stPopover"] button { min-height: 1.75rem !important; padding: 0.1rem 0.7rem !important; border-radius: 99px !important; }
 .st-key-ec_ctx [data-testid="stPopover"] button p { font-size: 0.78rem !important; }
+[data-testid="stSegmentedControl"] button p, [data-testid="stButtonGroup"] button p { font-size: 0.8rem !important; }
 .ec-fix { font-size: 0.8rem; padding: 0.35rem 0; border-bottom: 1px solid var(--ec-line); }
 .ec-fix code { font-size: 0.74rem; }
 
