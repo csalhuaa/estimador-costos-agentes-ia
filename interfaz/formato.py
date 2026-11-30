@@ -43,3 +43,19 @@ def num(valor: float | None, decimales: int = 2) -> str:
 
 def html(texto: object) -> str:
     return escape(str(texto))
+
+
+def usd_corto(valor: float | None) -> str:
+    """Compact currency for charts and KPI tiles: $1.2k, $35, −$368."""
+    if valor is None:
+        return "—"
+    a = abs(valor)
+    if a >= 1_000_000:
+        texto = f"${a / 1_000_000:,.1f}M"
+    elif a >= 10_000:
+        texto = f"${a / 1_000:,.0f}k"
+    elif a >= 1_000:
+        texto = f"${a / 1_000:,.1f}k"
+    else:
+        texto = f"${a:,.0f}"
+    return f"−{texto}" if valor < 0 else texto

@@ -1,4 +1,10 @@
-"""Session state and the single call into the model pipeline."""
+"""Session state and the single entry into the model (assistant + pipeline).
+
+Flujo:
+    subir libro ─► diagnosticar ─┬─► completo ─────────────► calcular
+                                 ├─► faltan datos ─► usuario confirma ─► calcular
+                                 └─► errores no corregibles ─► mostrar qué corregir
+"""
 
 from hashlib import sha256
 import logging
@@ -7,7 +13,7 @@ import tempfile
 
 import streamlit as st
 
-from modelo import pipeline
+from modelo import asistente, pipeline
 from modelo.errores import ErrorDeEntrada
 from modelo.reporte import escribir_reporte
 
@@ -21,6 +27,16 @@ _CLAVES = (
     "problemas",
     "error_inesperado",
     "archivo_nombre",
+    "diagnostico",
+    "confirmados",
+    "asistidos",
+    "libro_completado",
+    "error_detalle",
+)
+
+_ERROR_INESPERADO = (
+    "Ocurrió un error inesperado al procesar el archivo. "
+    "Verifique que sea un libro Excel .xlsx válido basado en la plantilla."
 )
 
 
@@ -42,37 +58,113 @@ def limpiar() -> None:
     st.session_state.update(dict.fromkeys(_CLAVES))
 
 
-def procesar(archivo, x_pct: float, forzar: bool) -> None:
-    """Run the pipeline when the file, the sensitivity or the user request changes."""
+def _calcular(ruta: Path, carpeta: Path, x_pct: float) -> None:
+    # Module attribute lookup keeps the pipeline replaceable in tests.
+    resultado = pipeline.ejecutar(ruta, x_pct=float(x_pct))
+    archivos = escribir_reporte(resultado, carpeta / "salidas")
+    st.session_state.resultado = resultado
+    st.session_state.reportes = {p.name: p.read_bytes() for p in archivos}
+
+
+def _fallo(exc: Exception | None = None) -> None:
+    if exc is not None:
+        logger.exception("Unexpected workbook processing failure")
+    limpiar()
+    st.session_state.error_inesperado = _ERROR_INESPERADO
+    if exc is not None:
+        # Short, non-sensitive summary so the user can report what failed.
+        st.session_state.error_detalle = f"{type(exc).__name__}: {str(exc)[:300]}"
+
+
+def procesar(archivo, x_pct: float, forzar: bool = False) -> None:
+    """Diagnose a new upload, or recalculate when the sensitivity changes."""
     try:
         datos = archivo.getvalue()
         huella = sha256(datos).hexdigest()
-        cambio = (
-            st.session_state.file_hash != huella or st.session_state.last_x_pct != x_pct
-        )
-        if not (forzar or cambio or st.session_state.resultado is None):
+        s = st.session_state
+        mismo = s.file_hash == huella
+        if mismo and not forzar:
+            if s.last_x_pct == x_pct:
+                return
+            if s.resultado is None:
+                # Waiting for the user in the assistant: keep the new slider value.
+                s.last_x_pct = x_pct
+                return
+            # Same workbook, new sensitivity: recalculate with confirmed values.
+            confirmados, asistidos = s.confirmados, s.asistidos
+            _ejecutar(archivo.name, datos, huella, x_pct, confirmados)
+            s.asistidos = asistidos
             return
-
-        limpiar()
-        st.session_state.file_hash = huella
-        st.session_state.last_x_pct = x_pct
-        st.session_state.archivo_nombre = archivo.name
-
-        with tempfile.TemporaryDirectory() as carpeta:
-            ruta = Path(carpeta) / Path(archivo.name).name
-            ruta.write_bytes(datos)
-            # Module attribute lookup keeps the pipeline replaceable in tests.
-            resultado = pipeline.ejecutar(ruta, x_pct=float(x_pct))
-            archivos = escribir_reporte(resultado, Path(carpeta) / "salidas")
-            st.session_state.resultado = resultado
-            st.session_state.reportes = {p.name: p.read_bytes() for p in archivos}
+        _ejecutar(archivo.name, datos, huella, x_pct, None, diagnosticar=True)
     except ErrorDeEntrada as exc:
         limpiar()
         st.session_state.problemas = exc.problemas
-    except Exception:
-        logger.exception("Unexpected workbook processing failure")
-        limpiar()
-        st.session_state.error_inesperado = (
-            "Ocurrió un error inesperado al procesar el archivo. "
-            "Verifique que sea un libro Excel .xlsx válido basado en la plantilla."
+    except Exception as exc:  # noqa: BLE001
+        _fallo(exc)
+
+
+def _ejecutar(
+    nombre, datos, huella, x_pct, confirmados, diagnosticar=False, sugerencias=None
+):
+    limpiar()
+    s = st.session_state
+    s.file_hash, s.last_x_pct, s.archivo_nombre = huella, x_pct, nombre
+    with tempfile.TemporaryDirectory() as tmp:
+        carpeta = Path(tmp)
+        ruta = carpeta / Path(nombre).name
+        ruta.write_bytes(datos)
+        if confirmados:
+            ruta = asistente.completar(
+                ruta,
+                confirmados,
+                carpeta / f"{Path(nombre).stem}_completado.xlsx",
+                sugerencias=sugerencias,
+            )
+            s.confirmados = confirmados
+            s.libro_completado = (ruta.name, ruta.read_bytes())
+        elif diagnosticar:
+            # Complete workbooks go straight to the calculation; only a failed
+            # validation pays for the assistant's diagnosis.
+            try:
+                _calcular(ruta, carpeta, x_pct)
+                return
+            except ErrorDeEntrada as exc:
+                originales = exc.problemas
+            diagnostico = asistente.diagnosticar(ruta, originales)
+            if diagnostico.sugerencias:
+                s.diagnostico = diagnostico
+            else:
+                s.problemas = diagnostico.pendientes or originales
+            return
+        _calcular(ruta, carpeta, x_pct)
+
+
+def confirmar(archivo, valores: dict, x_pct: float) -> None:
+    """Apply the user-confirmed values to a copy of the workbook and calculate."""
+    s = st.session_state
+    diagnostico = s.diagnostico
+    try:
+        datos = archivo.getvalue()
+        huella = sha256(datos).hexdigest()
+        _ejecutar(
+            archivo.name,
+            datos,
+            huella,
+            x_pct,
+            valores,
+            sugerencias=diagnostico.sugerencias if diagnostico is not None else None,
         )
+        if diagnostico is not None:
+            s.asistidos = tuple(
+                (sug.etiqueta, valores[sug.clave])
+                for sug in diagnostico.sugerencias
+                if sug.clave in valores and sug.tipo != "accion"
+            )
+    except ErrorDeEntrada as exc:
+        # Keep the assistant open so the user can adjust the values.
+        limpiar()
+        s.diagnostico, s.problemas = diagnostico, exc.problemas
+        s.file_hash, s.archivo_nombre = huella, archivo.name
+        s.last_x_pct = x_pct
+    except Exception as exc:  # noqa: BLE001
+        _fallo(exc)

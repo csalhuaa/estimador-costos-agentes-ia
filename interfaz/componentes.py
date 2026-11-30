@@ -3,77 +3,65 @@
 import streamlit as st
 
 from .formato import html
+from .iconos import svg
 
 
-def encabezado() -> None:
-    izquierda, derecha = st.columns([5, 1.4], vertical_alignment="bottom")
-    with izquierda:
-        st.markdown(
-            '<div class="ec-mast">'
-            "<h1>Estimador de Costo Previo al Proyecto</h1>"
-            "<p>¿Conviene incorporar agentes de IA al desarrollo? Compara el costo "
-            "estimado con COCOMO II contra el costo con agentes, en tres escenarios "
-            "y con la evidencia que lo respalda.</p>"
-            "</div>",
-            unsafe_allow_html=True,
-        )
-    with derecha:
-        with st.popover(
-            "Cómo leer el panel", icon=":material/help:", use_container_width=True
-        ):
-            glosario()
+def marca() -> None:
+    st.markdown(
+        f'<div class="ec-brand"><div class="ec-logo">{svg("chart_bar", 18)}</div>'
+        "<div><h1>Estimador de agentes IA</h1>"
+        "<small>¿Conviene usar agentes de IA en tu proyecto?</small></div></div>",
+        unsafe_allow_html=True,
+    )
 
 
 def glosario() -> None:
     st.markdown(
         """
-**Costo sin agentes** · lo que costaría el proyecto según COCOMO II, sin IA.
+**Sin agentes** · costo del proyecto según COCOMO II.
 
-**Costo con agentes** · costo tradicional menos el ahorro neto de usar agentes.
+**Con agentes** · costo sin agentes menos el ahorro neto.
 
-**Ahorro neto** · horas ahorradas en codificación y pruebas, menos licencias,
-API, capacitación, integración, revisión extra y corrección de defectos.
+**Ahorro neto** · horas ahorradas menos licencias, API, capacitación,
+integración, revisión, retrabajo y defectos.
 
-**RBC** · relación beneficio/costo. Mayor que 1: cada dólar invertido en
-agentes devuelve más de un dólar.
+**RBC** · beneficio ÷ costo. Mayor que 1: cada dólar en agentes devuelve más de uno.
 
-**r** · fracción del esfuerzo reducible que los agentes eliminan, según los estudios.
+**r / r\\*** · reducción de esfuerzo esperada / mínima para no perder dinero.
 
-**r\\*** · reducción mínima necesaria para no perder dinero. Si r supera r\\*, se ahorra.
+**Escenarios** · pesimista, esperado y optimista usan mínimo, mediana y máximo.
 
-**Escenarios** · pesimista, esperado y optimista usan el mínimo, la mediana y el
-máximo de cada parámetro.
-
-**Sensibilidad** · cuánto cambia el ahorro si un parámetro sube o baja un x %,
-dejando todo lo demás igual.
-
-El tema claro u oscuro se cambia en el menú ⋮ › *Settings*.
+**Sensibilidad** · cuánto cambia el ahorro si un dato sube o baja un x %.
 """
     )
 
 
-def seccion(titulo: str, descripcion: str = "") -> None:
-    texto = f"<p>{html(descripcion)}</p>" if descripcion else ""
-    st.markdown(
-        f'<div class="ec-sec"><h2>{html(titulo)}</h2>{texto}</div>',
-        unsafe_allow_html=True,
-    )
-
-
-def franja_proyecto(pares: list[tuple[str, str]]) -> None:
+def chips(pares: list[tuple[str, str]]) -> None:
     celdas = "".join(
-        f"<div><span>{html(k)}</span> <b>{html(v)}</b></div>" for k, v in pares
+        f'<span class="ec-chip">{html(k)} <b>{html(v)}</b></span>' for k, v in pares
     )
-    st.markdown(f'<div class="ec-strip">{celdas}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="ec-chips">{celdas}</div>', unsafe_allow_html=True)
 
 
-def nota(titulo: str, cuerpo_html: str) -> None:
-    """Reading note. ``cuerpo_html`` must already be escaped by the caller."""
+def kpi(etiqueta: str, valor: str, sub: str = "", clase: str = "", ayuda: str = "") -> None:
+    titulo = f' title="{html(ayuda)}"' if ayuda else ""
     st.markdown(
-        f'<div class="ec-note-label">{html(titulo)}</div>'
-        f'<div class="ec-note">{cuerpo_html}</div>',
+        f'<div class="ec-kpi {clase}"{titulo}><div class="l">{html(etiqueta)}</div>'
+        f'<div class="v">{html(valor)}</div><div class="s">{html(sub)}</div></div>',
         unsafe_allow_html=True,
     )
+
+
+def titulo_panel(titulo: str, detalle: str = "") -> None:
+    st.markdown(
+        f'<div class="ec-ph"><b class="h">{html(titulo)}</b><span>{html(detalle)}</span></div>',
+        unsafe_allow_html=True,
+    )
+
+
+def pie(cuerpo_html: str) -> None:
+    """Short reading line under a chart. ``cuerpo_html`` must be pre-escaped."""
+    st.markdown(f'<div class="ec-foot">{cuerpo_html}</div>', unsafe_allow_html=True)
 
 
 def tabla(encabezados: list[str], filas: list[tuple[list[str], str]]) -> None:

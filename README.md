@@ -27,6 +27,7 @@ estimador_costos/
 │   ├── costo_real.py          # Consolidación de costos reales ejecutados (M6)
 │   ├── contraste.py           # Contraste empírico entre estimado y ejecutado (M7)
 │   ├── carga.py               # Adaptador de lectura y validación de Excel (M0)
+│   ├── asistente.py           # Asistente de datos faltantes: detecta, recomienda y completa (M0+)
 │   ├── reporte.py             # Generación de informes en Excel y gráficos estáticos (M8)
 │   ├── pipeline.py            # Orquestador del flujo analítico integral
 │   ├── constantes.py          # Constantes y ponderaciones nominales COCOMO II
@@ -97,7 +98,9 @@ streamlit run app.py
 
 La aplicación se abrirá automáticamente en `http://localhost:8501`.
 
-El panel conserva un resumen ejecutivo y cinco pestañas: Escenarios, Sensibilidad, Validación, Evidencia y Exportar. La RBC se presenta con cuatro decimales. Calcular reutiliza resultados válidos si el archivo y la sensibilidad no cambiaron; quitar el archivo elimina resultados, errores y descargas. Volver a subir el mismo archivo permite calcular de nuevo. Los errores inesperados se registran en el servidor, sin exponer detalles técnicos en pantalla.
+El panel es un dashboard de una sola pantalla (sin scroll a 1366×768) con seis pestañas: **Resumen** (veredicto, 5 indicadores y gráficos de costo, desglose de adopción, factores que más pesan y umbral de rentabilidad), Escenarios, Sensibilidad (con el control ±x %), Datos reales, Evidencia y Exportar. El archivo se procesa al subirlo, sin botón. La RBC se presenta con cuatro decimales. Si el archivo y la sensibilidad no cambian se reutilizan los resultados; quitar el archivo elimina resultados, errores y descargas. Los errores inesperados se registran en el servidor, sin exponer detalles técnicos en pantalla.
+
+**Asistente de datos faltantes.** Si al libro le faltan datos (celdas vacías, filas u hojas faltantes, texto en celdas numéricas, valores fuera de rango, rangos desordenados, `r` escrito en %, origen o justificación vacíos, fórmulas sin calcular), el sistema no se detiene: muestra cada dato con un **valor recomendado y su fuente** (nominales COCOMO II, tarifa de referencia, rangos de la literatura o, para `r`, mínimo/mediana/máximo de los estudios elegibles de la hoja `estudios`). El usuario los revisa, puede editarlos y confirma con *Usar estos valores y calcular*. Solo el tamaño (KSLOC) se pide al usuario cuando no hay pista en `presupuesto_inicial!B6`. Si los datos reales (presupuesto y sprints) tienen errores, se ofrece calcular sin ellos. Los errores que no admiten recomendación (por ejemplo, moneda distinta de USD) se listan con la celda a corregir. El libro original nunca se modifica: los valores se aplican a una copia, descargable en Exportar, y todo parámetro de agentes completado queda como `Supuesto declarado` con su justificación.
 
 La recomendación es binaria: `conviene` si el ahorro neto efectivo del escenario esperado es positivo; en otro caso, `no conviene`. Solo para clasificar, un ahorro con valor absoluto menor a 0,005 USD se trata como cero; los importes originales no cambian. Exactamente ±0,005 USD no se ajustan.
 

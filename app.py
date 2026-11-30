@@ -1,78 +1,80 @@
 """Streamlit entry point for the COCOMO II + AI agents cost estimator.
 
 Orchestration only: layout order and controls. Rendering lives in ``interfaz``;
-all calculations live in ``modelo`` and are reached through ``modelo.pipeline``.
+all calculations live in ``modelo`` and are reached through ``interfaz.estado``.
 """
 
 import streamlit as st
 
 from interfaz import estado, vistas
-from interfaz.componentes import encabezado
+from interfaz.componentes import glosario, marca
 from interfaz.tema import aplicar_tema
 
 st.set_page_config(
-    page_title="Estimador de costo previo al proyecto",
+    page_title="Estimador de agentes IA",
     page_icon=":material/analytics:",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
 aplicar_tema()
 estado.inicializar()
-encabezado()
+st.session_state.setdefault("x_pct", 20.0)
 
-archivo_col, sens_col, boton_col = st.columns(
-    [5, 3, 1.4], gap="medium", vertical_alignment="bottom"
-)
-with archivo_col:
+# Top bar -------------------------------------------------------------------------
+izq, centro, der = st.columns([2.2, 3.4, 0.9], gap="small", vertical_alignment="center")
+with izq:
+    marca()
+with centro:
     archivo = st.file_uploader(
         "Libro de entradas (.xlsx)",
         type=["xlsx"],
-        help="Plantilla oficial de 9 hojas (ENTRADAS_EXCEL.xlsx).",
+        help="Plantilla de 9 hojas. Si faltan datos, te ayudamos a completarlos.",
+        label_visibility="collapsed",
     )
-with sens_col:
-    x_pct = st.slider(
-        "Variación para sensibilidad (± %)",
-        min_value=5.0,
-        max_value=50.0,
-        value=20.0,
-        step=1.0,
-        help="Cuánto se sube y se baja cada parámetro, uno a la vez, en la sección Sensibilidad.",
-    )
-with boton_col:
-    st.button(
-        "Calcular",
-        type="primary",
-        icon=":material/play_arrow:",
-        use_container_width=True,
-    )
+with der:
+    with st.popover("Ayuda", icon=":material/help:", width="stretch"):
+        glosario()
 
+x_pct = float(st.session_state.x_pct)
 if archivo is not None:
-    estado.procesar(archivo, x_pct, forzar=False)
+    with st.spinner("Revisando tu archivo…"):
+        estado.procesar(archivo, x_pct)
 else:
     estado.limpiar()
 
 s = st.session_state
+
+# Body ----------------------------------------------------------------------------
 if archivo is None and s.resultado is None and not s.problemas:
     vistas.inicio()
+elif s.diagnostico is not None and s.resultado is None:
+    vistas.asistente(
+        s.diagnostico,
+        s.problemas,
+        al_confirmar=lambda valores: estado.confirmar(archivo, valores, x_pct),
+    )
 elif s.problemas:
     vistas.problemas(s.problemas)
 elif s.error_inesperado:
     st.error(s.error_inesperado)
+    if s.error_detalle:
+        with st.expander("Detalle técnico (envíalo si el problema continúa)"):
+            st.code(s.error_detalle)
 elif s.resultado is not None:
     res = s.resultado
-    vistas.contexto(res, s.archivo_nombre)
-    vistas.decision(res)
-
-    st.write("")
-    t_esc, t_sens, t_val, t_evid, t_exp = st.tabs(
+    vistas.contexto(res, s.asistidos)
+    t_res, t_esc, t_sens, t_val, t_evid, t_exp = st.tabs(
         [
+            ":material/dashboard: Resumen",
             ":material/table_chart: Escenarios",
             ":material/tune: Sensibilidad",
-            ":material/fact_check: Validación",
+            ":material/fact_check: Datos reales",
             ":material/menu_book: Evidencia",
             ":material/download: Exportar",
         ]
     )
+    with t_res:
+        vistas.resumen(res)
     with t_esc:
         vistas.escenarios(res)
     with t_sens:
@@ -82,4 +84,4 @@ elif s.resultado is not None:
     with t_evid:
         vistas.evidencia(res)
     with t_exp:
-        vistas.exportar(s.reportes)
+        vistas.exportar(s.reportes, s.libro_completado)
