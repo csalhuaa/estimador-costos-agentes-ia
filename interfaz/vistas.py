@@ -6,7 +6,7 @@ import streamlit as st
 from modelo import asistente as _catalogo
 
 from . import graficos
-from .componentes import kpi, pie, tabla, titulo_panel
+from .componentes import info, kpi, pie, tabla, titulo_panel
 from .formato import etiqueta, html, num, pct, usd, usd_corto
 from .iconos import svg
 
@@ -548,26 +548,52 @@ def _coinciden(d) -> int:
     return sum(signo(e) == esperado for e in d.escenarios)
 
 
+def _certeza(d) -> tuple[str, str]:
+    """Plain-language label for robustness: (css class, text)."""
+    por = {e.nombre: (0.0 if abs(e.resultado.ahorro_neto) < 0.005 else e.resultado.ahorro_neto) > 0
+           for e in d.escenarios}
+    a_favor = [n for n, v in por.items() if v]
+    conviene = d.veredicto == "conviene"
+    if d.robusta:
+        texto = ("Seguro: conviene en los 3 escenarios" if conviene
+                 else "Seguro: no conviene en ningún escenario")
+        return "", texto
+    en_contra = [n for n, v in por.items() if not v]
+    if conviene and en_contra:
+        return "ec-warn", f"Incierto: en el {' y '.join(en_contra)} ya no conviene"
+    if not conviene and a_favor:
+        return "ec-warn", f"Incierto: solo conviene en el {' y '.join(a_favor)}"
+    return "ec-warn", "Incierto: el resultado depende de cómo rindan los agentes"
+
+
+_AYUDA_CERTEZA = (
+    "Calculamos 3 escenarios con los valores mínimo, esperado y máximo de los agentes: "
+    "pesimista (los agentes rinden poco y cuestan más), esperado (lo más probable) y optimista "
+    "(rinden mucho y cuestan menos). Si los 3 dan la misma respuesta, el resultado es seguro; "
+    "si no, depende de cómo les vaya a los agentes en tu equipo."
+)
+
+
 def resumen(res) -> None:
     d, b = res.decision, res.base
-    esp = _esperado(res).resultado
+    e_esp = _esperado(res)
+    esp = e_esp.resultado
     positivo = d.veredicto == "conviene"
     parte = esp.ahorro_neto / b.C_trad if b.C_trad else 0
-    n = _coinciden(d)
+    clase_cert, texto_cert = _certeza(d)
 
     cols = st.columns([2.35, 1, 1, 1, 1, 1], gap="small")
     with cols[0]:
         tag = (
-            f'<span class="ec-tag">{svg("check_circle", 12)} Robusta · {n} de 3 escenarios coinciden</span>'
-            if d.robusta
-            else f'<span class="ec-tag ec-warn">{svg("exclamation_triangle", 12)} Sensible a los parámetros · {n} de 3 coinciden</span>'
+            f'<span class="ec-tag {clase_cert}">'
+            f'{svg("check_circle" if not clase_cert else "exclamation_triangle", 12)} '
+            f"{html(texto_cert)}</span>"
         )
         sub = (
-            f"Ganas {usd(esp.ahorro_bruto)} y cuesta {usd(esp.C_adop)}: te quedan {usd(esp.ahorro_neto)}. "
-            "Mira «¿Por qué?»"
+            f"Ahorran {usd(esp.ahorro_bruto)} y cuestan {usd(esp.C_adop)}: ganas {usd(esp.ahorro_neto)}."
             if positivo
-            else f"Ganas {usd(esp.ahorro_bruto)} pero cuesta {usd(esp.C_adop)}: pierdes "
-            f"{usd(abs(esp.ahorro_neto))}. Mira «¿Por qué?»"
+            else f"Ahorran {usd(esp.ahorro_bruto)} pero cuestan {usd(esp.C_adop)}: pierdes "
+            f"{usd(abs(esp.ahorro_neto))}."
         )
         st.markdown(
             f'<div class="ec-verdict {"pos" if positivo else "neg"}">'
@@ -575,59 +601,103 @@ def resumen(res) -> None:
             f'<div class="t">{"Conviene usar agentes" if positivo else "No conviene usar agentes"}</div>'
             f'<div class="s">{html(sub)}</div>{tag}</div></div>',
             unsafe_allow_html=True,
+            help=_AYUDA_CERTEZA,
         )
     with cols[1]:
-        kpi("Sin agentes", usd_corto(b.C_trad), f"{num(b.PM, 1)} persona-mes", ayuda="COCOMO II (F7)")
+        kpi("Sin agentes", usd_corto(b.C_trad), "costo sin IA",
+            ayuda=f"Lo que costaría hacer el proyecto sin agentes de IA, según COCOMO II: "
+                  f"{num(b.PM, 1)} persona-mes × {usd(res.entradas.proyecto.c_pm)}. Es la referencia "
+                  "contra la que comparamos.")
     with cols[2]:
-        kpi("Con agentes", usd_corto(esp.C_ia), "escenario esperado", ayuda="F31")
+        kpi("Con agentes", usd_corto(esp.C_ia), "si usas agentes",
+            "pos" if esp.C_ia < b.C_trad else "neg",
+            ayuda="Costo del proyecto usando agentes (escenario esperado): el costo sin agentes, menos "
+                  "las horas que ahorran, más lo que cuesta usarlos. Si es menor que «Sin agentes», conviene.")
     with cols[3]:
         kpi(
             "Ahorro neto",
             ("+" if esp.ahorro_neto > 0 else "") + usd_corto(esp.ahorro_neto),
-            f"{pct(parte, 1)} del costo",
+            ("ahorras " if esp.ahorro_neto > 0 else "pierdes ") + f"{pct(abs(parte), 0)} del costo",
             "pos" if esp.ahorro_neto > 0 else "neg",
-            ayuda="Ahorro bruto − costo de adopción (F21)",
+            ayuda="La diferencia entre lo que ahorran los agentes y lo que cuesta usarlos. "
+                  "Positivo = ganas dinero; negativo = pierdes. Es lo que decide el veredicto.",
         )
     with cols[4]:
         rbc = esp.rbc
         kpi(
             "Beneficio / costo",
-            "—" if rbc is None else num(rbc, 4),
-            "sin costo de adopción" if rbc is None else f"US$ {num(rbc, 2)} por cada US$ 1",
+            "—" if rbc is None else num(rbc, 2),
+            "sin costo de adopción" if rbc is None else (
+                f"US$ 1 rinde US$ {num(rbc, 2)}"
+            ),
             "" if rbc is None else ("pos" if rbc > 1 else "neg"),
-            ayuda="RBC (F22): mayor que 1 conviene",
+            ayuda="Cuánto te devuelve cada dólar que pones en agentes. Mayor que 1 = recuperas más "
+                  f"de lo que gastas (conviene); menor que 1 = pierdes. Valor exacto: {num(rbc, 4) if rbc else '—'}.",
         )
     with cols[5]:
         m = esp.recuperacion_meses
+        dentro = m is not None and esp.recupera_dentro_de_T
         kpi(
             "Recuperas en",
             "No recupera" if m is None else _tiempo(m),
-            f"plazo {_tiempo(b.T)}",
-            "neg" if m is None or not esp.recupera_dentro_de_T else "pos",
-            ayuda="Meses para amortizar la inversión",
+            (("dentro del plazo · " if dentro else "plazo: ") + _tiempo(b.T)) if m is not None
+            else "no se recupera",
+            "pos" if dentro else "neg",
+            ayuda="Cuánto tiempo del proyecto pasa hasta que el ahorro cubre lo invertido en agentes. "
+                  "Si es más largo que la duración del proyecto, no alcanzas a recuperarlo.",
+            lado="der",
         )
 
     c1, c2, c3 = st.columns([1.05, 1, 1.15], gap="small")
     with c1, st.container(border=True, key="ecp_costo"):
-        titulo_panel("Costo del proyecto", "USD")
+        titulo_panel(
+            "Costo del proyecto", "USD",
+            ayuda="La barra gris es el costo sin agentes (y la línea punteada). Las otras 3 son el costo "
+                  "con agentes en cada escenario: azul si queda por debajo (conviene), rojo si queda "
+                  "por encima (sale más caro).",
+        )
         st.altair_chart(graficos.costos(b, d.escenarios), **_ESTIRAR)
-        ahorran = sum(e.resultado.C_ia <= b.C_trad for e in d.escenarios)
-        pie(f"Con agentes cuesta menos en <b>{ahorran} de 3</b> escenarios.")
+        baratos = [e.nombre for e in d.escenarios if e.resultado.C_ia <= b.C_trad]
+        if len(baratos) == 3:
+            lectura = "En los 3 escenarios, con agentes cuesta <b>menos</b>."
+        elif not baratos:
+            lectura = "En los 3 escenarios, con agentes cuesta <b>más</b>."
+        else:
+            lectura = f"Con agentes solo cuesta menos en el escenario <b>{' y '.join(baratos)}</b>."
+        pie(f"<b>Cómo leerlo:</b> {lectura}")
     with c2, st.container(border=True, key="ecp_gasto"):
-        e = _esperado(res)
-        titulo_panel("¿En qué se gasta?", "adopción · esperado")
-        if e.resultado.C_adop > 0:
-            st.altair_chart(graficos.desglose(e), **_ESTIRAR)
+        titulo_panel(
+            "¿En qué se gasta?", "costo de usar agentes",
+            ayuda="Lo que cuesta adoptar agentes en el escenario esperado, por partes: licencias, "
+                  "capacitación, integración y uso (revisar y corregir lo que hace la IA, API y defectos). "
+                  "El trozo más grande es el que más conviene reducir.",
+        )
+        if esp.C_adop > 0:
+            st.altair_chart(graficos.desglose(e_esp), **_ESTIRAR)
+            k = e_esp.costos
+            partes = {"licencias": k.C_lic, "capacitación": k.C_cap, "integración": k.C_int,
+                      "uso del agente": max(esp.C_adop - k.C_fijo, 0.0)}
+            mayor = max(partes, key=partes.get)
+            pie(f"<b>Cómo leerlo:</b> lo que más pesa es <b>{mayor}</b> "
+                f"({pct(partes[mayor] / esp.C_adop, 0)} de {usd(esp.C_adop)}).")
         else:
             st.info("Sin costos de adopción en este escenario.", icon=":material/info:")
-        pie(
-            f"Fijo <b>{usd(e.costos.C_fijo)}</b> · uso <b>{usd(e.costos.u, 2)}</b> por hora delegada"
-        )
     with c3, st.container(border=True, key="ecp_mueve"):
-        titulo_panel("¿Qué mueve el ahorro?", f"si cambia ±{d.x_pct:.0f} %")
+        titulo_panel(
+            "¿Qué mueve el ahorro?", f"si cambia ±{d.x_pct:.0f} %",
+            ayuda=f"Cuánto cambiaría tu ahorro si un dato fuera {d.x_pct:.0f} % mayor (azul) o menor "
+                  "(naranja), dejando lo demás igual. Las barras más largas son los datos que más "
+                  "deciden el resultado: vale la pena medirlos bien.",
+        )
         st.altair_chart(graficos.tornado(d.sensibilidad, d.x_pct, top=5), **_ESTIRAR)
         if d.sensibilidad:
-            pie(f"Mide con más cuidado: <b>{html(etiqueta(d.sensibilidad[0].parametro))}</b>")
+            top = d.sensibilidad[0]
+            lo, hi = sorted((top.efecto_bajo, top.efecto_alto))
+            gira = (esp.ahorro_neto > 0) != (esp.ahorro_neto + lo > 0) or (esp.ahorro_neto > 0) != (esp.ahorro_neto + hi > 0)
+            pie(
+                f"<b>Cómo leerlo:</b> <b>{html(etiqueta(top.parametro))}</b> es lo que más pesa"
+                + (": un error de ±{:.0f} % en ese dato cambia la decisión.".format(d.x_pct) if gira else ".")
+            )
 
     _umbral(res)
 
@@ -640,20 +710,26 @@ def _umbral(res) -> None:
     marca = min(max(r_min / tope * 100, 0), 100)
     ok = r >= r_min
     color = "var(--ec-pos)" if ok else "var(--ec-neg)"
+    ayuda = (
+        "La barra de color es cuánto más rápido se espera que trabajen los agentes en el trabajo "
+        "delegable. La rayita negra es el mínimo necesario para no perder dinero. Si la barra no "
+        "llega a la rayita, no conviene; si la pasa, conviene."
+    )
     with st.container(border=True, key="ec_umbral"):
         a, b = st.columns([1.3, 3], vertical_alignment="center", gap="medium")
         a.markdown(
-            '<div class="ec-ph"><b class="h">Umbral de rentabilidad</b></div>'
-            f'<div class="ec-foot" style="margin-top:.1rem">La IA debe reducir al menos '
-            f"<b>{pct(r_min)}</b> del esfuerzo; la evidencia indica <b>{pct(r)}</b> "
+            f'<div class="ec-ph"><b class="h">¿Rinden lo suficiente?</b></div>'
+            f'<div class="ec-foot" style="margin-top:.1rem">Los agentes deben ahorrar al menos '
+            f"<b>{pct(r_min, 0)}</b> del tiempo; se espera <b>{pct(r, 0)}</b> "
             f'<span class="{"ec-pos" if ok else "ec-neg"}">'
-            f'{"✓ supera" if ok else "✗ no alcanza"}</span></div>',
+            f'{"✓ alcanza" if ok else "✗ no alcanza"}</span></div>',
             unsafe_allow_html=True,
+            help=ayuda,
         )
         b.markdown(
             f'<div class="ec-bullet"><div class="fill" style="width:{ancho:.1f}%;background:{color}"></div>'
-            f'<div class="mark" style="left:{marca:.1f}%"><i>mínimo r* {pct(r_min, 0)}</i></div></div>'
-            f'<div class="ec-bullet-leg"><span>0 %</span><span>esperado r = {pct(r, 0)}</span>'
+            f'<div class="mark" style="left:{marca:.1f}%"><i>mínimo para no perder: {pct(r_min, 0)}</i></div></div>'
+            f'<div class="ec-bullet-leg"><span>0 %</span><span>se espera {pct(r, 0)}</span>'
             f"<span>{pct(tope, 0)}</span></div>",
             unsafe_allow_html=True,
         )

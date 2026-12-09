@@ -155,11 +155,11 @@ def test_verdict_and_robustness_labels(tmp_path, verdict, robust):
         assert "No conviene usar agentes" in text
         assert 'class="ec-verdict neg"' in text
     if robust:
-        assert "Robusta" in text
-        assert "Sensible a los parámetros" not in text
+        assert "Seguro:" in text
+        assert "Incierto:" not in text
     else:
-        assert "Sensible a los parámetros" in text
-        assert "Robusta" not in text
+        assert "Incierto:" in text
+        assert "Seguro:" not in text
 
 
 def test_rbc_four_decimals_in_kpi_and_scenario_table():
@@ -167,7 +167,8 @@ def test_rbc_four_decimals_in_kpi_and_scenario_table():
     assert not at.exception
     result = at.session_state["resultado"]
     text = _html(at)
-    expected = num(result.decision.escenarios[1].resultado.rbc, 4)
+    # KPI shows 2 decimals; the exact value (4 decimals) lives in its tooltip and the table
+    expected = num(result.decision.escenarios[1].resultado.rbc, 2)
     assert f'<div class="v">{expected}</div>' in text
     for scenario in result.decision.escenarios:
         assert num(scenario.resultado.rbc, 4) in text

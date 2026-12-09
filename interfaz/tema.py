@@ -374,6 +374,27 @@ header[data-testid="stHeader"] { height: 2.4rem; background: transparent; }
 .ec-why-list span { color: var(--ec-blue); font-weight: 700; flex-shrink: 0; }
 .ec-why-list.rec { background: color-mix(in srgb, var(--ec-blue) 6%, transparent); border-color: color-mix(in srgb, var(--ec-blue) 25%, transparent); }
 
+/* ⓘ hover/focus explanations */
+.ec-i { position: relative; display: inline-grid; place-items: center; width: 1.05rem; height: 1.05rem; margin-left: 0.35rem;
+  border-radius: 99px; font-size: 0.68rem; font-weight: 700; font-style: italic; font-family: Georgia, serif; cursor: help;
+  color: var(--ec-blue); border: 1.3px solid color-mix(in srgb, var(--ec-blue) 55%, transparent); vertical-align: 0.05em;
+  text-transform: none; letter-spacing: 0; }
+.ec-i .ec-tipbox { display: none; position: absolute; z-index: 1000; top: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+  width: 17rem; padding: 0.65rem 0.75rem; border-radius: 0.6rem; font: 400 0.78rem/1.5 var(--ec-sans); font-style: normal;
+  text-align: left; white-space: normal; color: #F5F7FA; background: #1F2937; box-shadow: 0 10px 30px -10px rgba(0,0,0,.45); }
+.ec-i.der .ec-tipbox { left: auto; right: -0.4rem; transform: none; }
+.ec-i:hover .ec-tipbox, .ec-i:focus .ec-tipbox { display: block; }
+/* tooltips must escape their cards */
+.ec-kpi, .ec-verdict, [class*="st-key-ecp_"], .st-key-ec_umbral { overflow: visible !important; }
+[data-testid="stMarkdownContainer"]:has(.ec-i) { overflow: visible !important; }
+/* lift the hovered card above its neighbours so the tooltip is never covered */
+[data-testid="stColumn"]:has(.ec-i:hover), [data-testid="stColumn"]:has(.ec-i:focus),
+[data-testid="stElementContainer"]:has(.ec-i:hover), [data-testid="stElementContainer"]:has(.ec-i:focus),
+[data-testid="stVerticalBlock"]:has(> * .ec-i:hover), [data-testid="stHorizontalBlock"]:has(.ec-i:hover),
+[class*="st-key-ecp_"]:has(.ec-i:hover), .st-key-ec_umbral:has(.ec-i:hover) { position: relative; z-index: 999 !important; overflow: visible !important; }
+.ec-verdict .s { font-size: 0.8rem; }
+.ec-tag { white-space: nowrap; }
+
 /* download cards */
 .ec-dl { display: grid; grid-template-columns: auto 1fr; column-gap: 0.75rem; row-gap: 0.05rem; align-items: center; }
 .ec-dl .ec-dl-ic { grid-row: span 3; margin: 0 !important; }

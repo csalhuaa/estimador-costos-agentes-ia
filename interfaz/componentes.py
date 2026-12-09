@@ -43,19 +43,29 @@ def chips(pares: list[tuple[str, str]]) -> None:
     st.markdown(f'<div class="ec-chips">{celdas}</div>', unsafe_allow_html=True)
 
 
-def kpi(etiqueta: str, valor: str, sub: str = "", clase: str = "", ayuda: str = "") -> None:
-    titulo = f' title="{html(ayuda)}"' if ayuda else ""
-    st.markdown(
-        f'<div class="ec-kpi {clase}"{titulo}><div class="l">{html(etiqueta)}</div>'
-        f'<div class="v">{html(valor)}</div><div class="s">{html(sub)}</div></div>',
-        unsafe_allow_html=True,
+def info(texto: str, lado: str = "") -> str:
+    """Small ⓘ icon that shows ``texto`` on hover or keyboard focus (pure CSS)."""
+    return (
+        f'<span class="ec-i {lado}" tabindex="0" aria-label="{html(texto)}">i'
+        f'<span class="ec-tipbox">{html(texto)}</span></span>'
     )
 
 
-def titulo_panel(titulo: str, detalle: str = "") -> None:
+def kpi(etiqueta: str, valor: str, sub: str = "", clase: str = "", ayuda: str = "",
+        lado: str = "") -> None:
+    st.markdown(
+        f'<div class="ec-kpi {clase}"><div class="l">{html(etiqueta)}</div>'
+        f'<div class="v">{html(valor)}</div><div class="s">{html(sub)}</div></div>',
+        unsafe_allow_html=True,
+        help=ayuda or None,
+    )
+
+
+def titulo_panel(titulo: str, detalle: str = "", ayuda: str = "") -> None:
     st.markdown(
         f'<div class="ec-ph"><b class="h">{html(titulo)}</b><span>{html(detalle)}</span></div>',
         unsafe_allow_html=True,
+        help=ayuda or None,
     )
 
 
