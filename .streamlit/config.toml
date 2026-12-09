@@ -1,7 +1,39 @@
 [theme]
-font = "sans serif"
+font = "Plus Jakarta Sans, sans-serif"
+codeFont = "JetBrains Mono, monospace"
+baseFontSize = 15
 baseRadius = "0.25rem"
 showWidgetBorder = true
+
+[[theme.fontFaces]]
+family = "Plus Jakarta Sans"
+url = "app/static/fonts/plus-jakarta-sans-latin-400-normal.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "Plus Jakarta Sans"
+url = "app/static/fonts/plus-jakarta-sans-latin-500-normal.woff2"
+weight = 500
+
+[[theme.fontFaces]]
+family = "Plus Jakarta Sans"
+url = "app/static/fonts/plus-jakarta-sans-latin-600-normal.woff2"
+weight = 600
+
+[[theme.fontFaces]]
+family = "Plus Jakarta Sans"
+url = "app/static/fonts/plus-jakarta-sans-latin-700-normal.woff2"
+weight = 700
+
+[[theme.fontFaces]]
+family = "JetBrains Mono"
+url = "app/static/fonts/jetbrains-mono-latin-400-normal.woff2"
+weight = 400
+
+[[theme.fontFaces]]
+family = "JetBrains Mono"
+url = "app/static/fonts/jetbrains-mono-latin-600-normal.woff2"
+weight = 600
 
 [theme.light]
 primaryColor = "#1D4ED8"
@@ -21,3 +53,6 @@ linkColor = "#7BA4F7"
 
 [client]
 toolbarMode = "viewer"
+
+[server]
+enableStaticServing = true

@@ -8,23 +8,22 @@ import streamlit as st
 
 _CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
 
 :root {
-  --ec-sans: 'IBM Plex Sans', -apple-system, 'Segoe UI', sans-serif;
-  --ec-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --ec-sans: 'Plus Jakarta Sans', -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ec-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --ec-line: color-mix(in srgb, currentColor 13%, transparent);
   --ec-soft: color-mix(in srgb, currentColor 4%, transparent);
   --ec-pos: #1F9D55; --ec-neg: #DC3C3D; --ec-warn: #D98A00; --ec-blue: #257DE0;
   /* Vertical budget: everything below the tabs shares what is left of the window. */
-  --ec-top: 188px;      /* top bar + chips + tabs */
+  --ec-top: 196px;      /* top bar + chips + tabs */
   --ec-bottom: 18px;    /* breathing room at the bottom */
-  --ec-gap: 0.9rem;
+  --ec-gap: 1rem;
   --ec-kpi: 5.6rem;
   --ec-umbral: 4.6rem;
   --ec-h-full: max(330px, calc(100vh - var(--ec-top) - var(--ec-bottom)));
   --ec-h-panel: max(250px, calc(var(--ec-h-full) - var(--ec-kpi) - var(--ec-umbral) - 2.9 * var(--ec-gap)));
-  --ec-h-asis: max(300px, calc(100vh - 176px));
+  --ec-h-asis: max(300px, calc(100vh - 188px));
 }
 .stApp, .stApp p, .stApp li, .stApp label, .stApp button, .stApp input,
 .stApp h1, .stApp h2, .stApp h3, .stApp [data-testid="stMarkdownContainer"] {
@@ -201,8 +200,8 @@ header[data-testid="stHeader"] { height: 2.4rem; background: transparent; }
 .ec-step.need { border-color: color-mix(in srgb, var(--ec-warn) 60%, transparent); color: var(--ec-warn); }
 .ec-step.bad { border-color: color-mix(in srgb, var(--ec-neg) 55%, transparent); color: var(--ec-neg); }
 /* assistant: interactive cards */
-.ec-wiz { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
-.ec-wiz h2 { font-size: 1.18rem !important; font-weight: 650 !important; margin: 0 !important; padding: 0 !important; }
+.ec-wiz { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.ec-wiz h2 { letter-spacing: -0.01em; font-size: 1.25rem !important; font-weight: 650 !important; margin: 0 !important; padding: 0 !important; }
 .ec-wiz p { margin: 0.15rem 0 0; font-size: 0.85rem; opacity: 0.72; }
 .ec-steps2 { display: flex; align-items: center; gap: 0.4rem; }
 .ec-steps2 i { width: 1.4rem; height: 1px; background: var(--ec-line); }
@@ -212,7 +211,9 @@ header[data-testid="stHeader"] { height: 2.4rem; background: transparent; }
 
 .st-key-eca_lista { height: auto !important; max-height: calc(var(--ec-h-asis) - 2.6rem) !important; overflow-y: auto !important; flex: 0 0 auto !important; padding: 0.15rem 0.35rem 0.3rem 0.1rem; }
 .st-key-eca_lista *:not(input):not(textarea) { flex-shrink: 0 !important; }
-.st-key-eca_lista [data-testid="stVerticalBlock"] { gap: 0.6rem !important; }
+.st-key-eca_lista [data-testid="stVerticalBlock"] { gap: 0.85rem !important; }
+.st-key-eca_lista [data-testid="stHorizontalBlock"] { gap: 0.9rem !important; }
+[class*="st-key-ecc_"] { padding: 0.95rem 1.05rem !important; }
 .st-key-eca_lado { height: auto !important; }
 
 [class*="st-key-ecc_"] {
@@ -226,11 +227,11 @@ header[data-testid="stHeader"] { height: 2.4rem; background: transparent; }
 [class*="st-key-ecc_bad_"] { border-left-color: var(--ec-neg) !important; background: color-mix(in srgb, var(--ec-neg) 6%, transparent); }
 [class*="st-key-ecc_"] [data-testid="stVerticalBlock"] { gap: 0.45rem !important; }
 [class*="st-key-ecc_"] [data-testid="stNumberInputStepDown"], [class*="st-key-ecc_"] [data-testid="stNumberInputStepUp"] { display: none !important; }
-[class*="st-key-ecc_"] input { font-family: var(--ec-mono) !important; font-size: 0.9rem !important; }
+[class*="st-key-ecc_"] [data-testid="stNumberInput"] input { font-family: var(--ec-mono) !important; font-size: 0.9rem !important; }
 [class*="st-key-ecc_"] label p { font-size: 0.74rem !important; opacity: 0.75; }
 [class*="st-key-ecc_"] [data-testid="stToggle"] label p, [class*="st-key-ecc_"] [data-testid="stCheckbox"] label p { font-size: 0.78rem !important; opacity: 0.85; }
 
-.ec-card-h { display: flex; align-items: flex-start; gap: 0.6rem; margin-bottom: 0.5rem; }
+.ec-card-h { display: flex; align-items: flex-start; gap: 0.7rem; margin-bottom: 0.6rem; }
 .ec-card-h .t { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
 .ec-card-h .t b { font-size: 0.9rem; font-weight: 650; }
 .ec-card-h .why { font-size: 0.72rem; color: var(--ec-warn); }
@@ -316,12 +317,19 @@ header[data-testid="stHeader"] { height: 2.4rem; background: transparent; }
 .ec-steps3 .s.on .n { background: var(--ec-blue); color: #fff; border-color: var(--ec-blue); }
 .ec-steps3 .s.done { opacity: 0.9; color: var(--ec-pos); }
 .ec-steps3 .s.done .n { background: var(--ec-pos); color: #fff; border-color: var(--ec-pos); }
-.st-key-ecq_cuerpo { height: calc(var(--ec-h-full) - 2.6rem) !important; overflow-y: auto !important; flex: 0 0 auto !important; padding: 0.1rem 0.35rem 0.3rem 0.1rem; }
+.st-key-ecq_cuerpo { height: calc(var(--ec-h-full) - 3.4rem) !important; overflow-y: auto !important; flex: 0 0 auto !important; padding: 0.1rem 0.35rem 0.3rem 0.1rem; }
 .st-key-ecq_cuerpo *:not(input):not(textarea) { flex-shrink: 0 !important; }
-.st-key-ecq_cuerpo [data-testid="stVerticalBlock"] { gap: 0.6rem !important; }
+.st-key-ecq_cuerpo [data-testid="stVerticalBlock"] { gap: 0.9rem !important; }
+.st-key-ecq_cuerpo [data-testid="stHorizontalBlock"] { gap: 1rem !important; }
+[class*="st-key-ecq_"]:not(.st-key-ecq_cuerpo) { padding: 1rem 1.1rem !important; }
+[class*="st-key-ecq_"]:not(.st-key-ecq_cuerpo) [data-testid="stVerticalBlock"] { gap: 0.65rem !important; }
+.st-key-ecq_cuerpo .ec-effort { margin-bottom: 0.35rem; }
+.st-key-ecq_cuerpo [data-testid="stButtonGroup"] { margin: 0.2rem 0 0.35rem; }
+.ec-conv { margin: 0.1rem 0 0.35rem; }
+.ec-q { margin-top: 0.15rem; }
 [class*="st-key-ecq_"]:not(.st-key-ecq_cuerpo) { border-radius: 0.95rem !important; background: var(--ec-soft); height: auto !important; }
 [class*="st-key-ecq_"] [data-testid="stNumberInputStepDown"], [class*="st-key-ecq_"] [data-testid="stNumberInputStepUp"] { display: none !important; }
-[class*="st-key-ecq_"] input { font-family: var(--ec-mono) !important; }
+[class*="st-key-ecq_"] [data-testid="stNumberInput"] input { font-family: var(--ec-mono) !important; }
 .ec-rv { display: grid; grid-template-columns: 1fr auto 4.2rem; gap: 0.8rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--ec-line); font-size: 0.86rem; }
 .ec-rv b { font-family: var(--ec-mono); font-weight: 600; text-align: right; }
 .ec-rv i { font-size: 0.7rem; opacity: 0.5; font-style: normal; text-align: right; }

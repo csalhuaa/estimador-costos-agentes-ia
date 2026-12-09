@@ -17,7 +17,7 @@ NEUTRO = "#8A8F98"
 CATEGORIAS = ["#257DE0", "#F47230", "#00B894", "#F2A600"]
 BAJA, SUBE = "#F47230", "#257DE0"
 ORDEN = ["Pesimista", "Esperado", "Optimista"]
-_FUENTE_NUM = "IBM Plex Mono, monospace"
+_FUENTE_NUM = "JetBrains Mono, monospace"
 
 
 def _tinta() -> str:
