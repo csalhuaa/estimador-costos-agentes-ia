@@ -113,9 +113,10 @@ elif s.error_inesperado:
 elif s.resultado is not None:
     res = s.resultado
     vistas.contexto(res, s.asistidos)
-    t_res, t_esc, t_sens, t_val, t_evid, t_exp = st.tabs(
+    t_res, t_por, t_esc, t_sens, t_val, t_evid, t_exp = st.tabs(
         [
             ":material/dashboard: Resumen",
+            ":material/lightbulb: ¿Por qué?",
             ":material/table_chart: Escenarios",
             ":material/tune: Sensibilidad",
             ":material/fact_check: Datos reales",
@@ -125,6 +126,8 @@ elif s.resultado is not None:
     )
     with t_res:
         vistas.resumen(res)
+    with t_por:
+        vistas.porque(res, s.asistidos)
     with t_esc:
         vistas.escenarios(res)
     with t_sens:

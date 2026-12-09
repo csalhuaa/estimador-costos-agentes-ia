@@ -334,6 +334,46 @@ header[data-testid="stHeader"] { height: 2.4rem; background: transparent; }
 .ec-rv b { font-family: var(--ec-mono); font-weight: 600; text-align: right; }
 .ec-rv i { font-size: 0.7rem; opacity: 0.5; font-style: normal; text-align: right; }
 
+/* "¿Por qué?" tab */
+.ec-why-head { display: flex; gap: 0.9rem; align-items: flex-start; padding: 0.9rem 1rem; border-radius: 0.9rem; border: 1px solid; }
+.ec-why-head.pos { border-color: color-mix(in srgb, var(--ec-pos) 40%, transparent); background: color-mix(in srgb, var(--ec-pos) 9%, transparent); }
+.ec-why-head.neg { border-color: color-mix(in srgb, var(--ec-neg) 40%, transparent); background: color-mix(in srgb, var(--ec-neg) 9%, transparent); }
+.ec-why-head.pos .ic { color: var(--ec-pos); } .ec-why-head.neg .ic { color: var(--ec-neg); }
+.ec-why-head h3 { font-size: 1.12rem !important; font-weight: 700 !important; margin: 0 !important; padding: 0 !important; line-height: 1.3; }
+.ec-why-head p { margin: 0.3rem 0 0; font-size: 0.86rem; line-height: 1.5; opacity: 0.85; }
+.ec-bal { margin-top: 0.8rem; display: flex; flex-direction: column; gap: 0.45rem; }
+.ec-bal .row { display: grid; grid-template-columns: 6.8rem 1fr 6.2rem; align-items: center; gap: 0.7rem; font-size: 0.8rem; }
+.ec-bal .lbl { opacity: 0.75; }
+.ec-bal .track { display: flex; height: 0.9rem; border-radius: 99px; overflow: hidden; background: var(--ec-line); gap: 2px; }
+.ec-bal .track span { display: block; height: 100%; }
+.ec-bal b { text-align: right; font-size: 0.88rem; }
+.ec-bal .leg { display: flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; margin-left: 7.5rem; font-size: 0.72rem; opacity: 0.75; }
+.ec-bal .leg i { font-style: normal; display: inline-flex; align-items: center; gap: 0.3rem; }
+.ec-bal .leg b { width: 0.6rem; height: 0.6rem; border-radius: 99px; display: inline-block; }
+.ec-why-sure { height: 100%; box-sizing: border-box; padding: 0.9rem 1rem; border-radius: 0.9rem; border: 1px solid var(--ec-line); background: var(--ec-soft); }
+.ec-why-sure .t, .ec-step-card .t { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.6; }
+.ec-why-sure b { display: block; font-size: 1.25rem; margin: 0.2rem 0; }
+.ec-why-sure.pos b { color: var(--ec-pos); } .ec-why-sure.neutro b { color: var(--ec-warn); }
+.ec-why-sure p, .ec-step-card p { margin: 0; font-size: 0.82rem; line-height: 1.5; opacity: 0.85; }
+.ec-step-card { margin-bottom: 0.85rem; padding: 0.85rem 0.95rem; border-radius: 0.9rem; border: 1px solid var(--ec-line); background: var(--ec-soft); border-left: 4px solid var(--ec-line); }
+.ec-step-card.pos { border-left-color: var(--ec-pos); } .ec-step-card.neg { border-left-color: var(--ec-neg); }
+.ec-step-card b { display: block; font-size: 1.2rem; margin: 0.15rem 0 0.3rem; }
+.ec-step-card.pos b { color: var(--ec-pos); } .ec-step-card.neg b { color: var(--ec-neg); }
+.st-key-ecw_pasos [data-testid="stVerticalBlock"] { gap: 0.8rem !important; }
+/* fill tall screens: cards grow with the window, text scales gently */
+.ec-step-card { min-height: max(9rem, calc((100vh - 470px) / 2)); box-sizing: border-box; }
+.ec-step-card p, .ec-why-sure p, .ec-why-list div, .ec-why-head p { font-size: clamp(0.8rem, 1.45vh, 0.98rem) !important; }
+.ec-step-card b { font-size: clamp(1.15rem, 2.3vh, 1.6rem) !important; }
+.ec-why-head h3 { font-size: clamp(1.1rem, 2vh, 1.4rem) !important; }
+.st-key-ecw_lado .ec-why-list { min-height: max(8rem, calc((100vh - 470px) / 2)); box-sizing: border-box; }
+.ec-bal .track { height: clamp(0.9rem, 1.6vh, 1.3rem); }
+.ec-why-list { padding: 0.9rem 1rem; border-radius: 0.9rem; border: 1px solid var(--ec-line); background: var(--ec-soft); margin-bottom: 0.8rem; }
+.ec-why-list h4 { font-size: 0.95rem !important; font-weight: 700 !important; margin: 0 0 0.45rem !important; padding: 0 !important; }
+.ec-why-list div { display: flex; gap: 0.55rem; font-size: 0.83rem; line-height: 1.5; padding: 0.35rem 0; border-top: 1px solid var(--ec-line); }
+.ec-why-list div:first-of-type { border-top: none; }
+.ec-why-list span { color: var(--ec-blue); font-weight: 700; flex-shrink: 0; }
+.ec-why-list.rec { background: color-mix(in srgb, var(--ec-blue) 6%, transparent); border-color: color-mix(in srgb, var(--ec-blue) 25%, transparent); }
+
 /* download cards */
 .ec-dl { display: grid; grid-template-columns: auto 1fr; column-gap: 0.75rem; row-gap: 0.05rem; align-items: center; }
 .ec-dl .ec-dl-ic { grid-row: span 3; margin: 0 !important; }

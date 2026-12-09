@@ -77,7 +77,7 @@ def test_demo_calcula_ejemplo():
     assert not at.exception
     assert at.session_state["resultado"] is not None
     assert at.session_state["fuente"].origen == "ejemplo"
-    assert len(at.tabs) == 6
+    assert len(at.tabs) == 7
     text = _html(at)
     assert "Conviene usar agentes" in text or "No conviene usar agentes" in text
 
@@ -98,7 +98,7 @@ def test_formulario_completo_calcula_y_exporta_libro():
     assert s["resultado"].entradas.proyecto.size_ksloc == pytest.approx(12)
     nombre, datos = s["libro_completado"]
     assert nombre.endswith(".xlsx") and datos
-    assert len(at.tabs) == 6
+    assert len(at.tabs) == 7
     assert len(at.download_button) == 5
     assert len(load_workbook(BytesIO(datos)).sheetnames) == 9
 

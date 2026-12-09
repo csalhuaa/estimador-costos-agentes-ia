@@ -563,9 +563,11 @@ def resumen(res) -> None:
             else f'<span class="ec-tag ec-warn">{svg("exclamation_triangle", 12)} Sensible a los parámetros · {n} de 3 coinciden</span>'
         )
         sub = (
-            f"Ahorras {usd(esp.ahorro_neto)} ({pct(parte, 0)}) en el escenario esperado"
+            f"Ganas {usd(esp.ahorro_bruto)} y cuesta {usd(esp.C_adop)}: te quedan {usd(esp.ahorro_neto)}. "
+            "Mira «¿Por qué?»"
             if positivo
-            else f"En el escenario esperado el ahorro neto es {usd(esp.ahorro_neto, signo=True)}"
+            else f"Ganas {usd(esp.ahorro_bruto)} pero cuesta {usd(esp.C_adop)}: pierdes "
+            f"{usd(abs(esp.ahorro_neto))}. Mira «¿Por qué?»"
         )
         st.markdown(
             f'<div class="ec-verdict {"pos" if positivo else "neg"}">'
@@ -943,3 +945,77 @@ def exportar(reportes: dict | None, libro_completado=None) -> None:
             titulo_panel("Vista previa del informe", "reporte.md")
             with st.container(key="ecv_scroll"):
                 st.markdown(reportes["reporte.md"].decode("utf-8"))
+
+
+# ---------------------------------------------------------------------------------
+# 1b. Plain-language explanation ("¿Por qué?")
+# ---------------------------------------------------------------------------------
+
+
+def _balanza(i) -> str:
+    """Two horizontal bars: what you gain vs. what it costs (stacked by item)."""
+    tope = max(i.ganas, i.cuesta, 1e-9)
+    colores = ("#257DE0", "#F47230", "#00B894", "#F2A600")
+    segmentos = "".join(
+        f'<span style="width:{v / tope * 100:.2f}%;background:{c}" title="{html(n)}: US$ {v:,.0f}"></span>'
+        for (n, v), c in zip(i.componentes_costo, colores)
+        if v > 0
+    )
+    leyenda = "".join(
+        f'<i><b style="background:{c}"></b>{html(n.split(" (")[0])}</i>'
+        for (n, v), c in zip(i.componentes_costo, colores)
+        if v > 0
+    )
+    return (
+        '<div class="ec-bal">'
+        f'<div class="row"><span class="lbl">Lo que ganas</span><div class="track">'
+        f'<span style="width:{i.ganas / tope * 100:.2f}%;background:var(--ec-pos)"></span></div>'
+        f'<b class="ec-num">{usd(i.ganas)}</b></div>'
+        f'<div class="row"><span class="lbl">Lo que cuesta</span><div class="track">{segmentos}</div>'
+        f'<b class="ec-num">{usd(i.cuesta)}</b></div>'
+        f'<div class="leg">{leyenda}</div></div>'
+    )
+
+
+def porque(res, asistidos=None) -> None:
+    """Tell the story of the result in plain words."""
+    from modelo.interpretacion import interpretar
+
+    i = interpretar(res, asistidos=len(asistidos or ()))
+    clase = "pos" if i.conviene else "neg"
+    izq, der = st.columns([1.15, 1], gap="medium")
+    with izq:
+        st.markdown(
+            f'<div class="ec-why-head {clase}">'
+            f'<div class="ic">{svg("check_circle" if i.conviene else "x_circle", 30)}</div>'
+            f"<div><h3>{html(i.titular)}</h3><p>{html(i.resumen)}</p></div></div>"
+            + _balanza(i),
+            unsafe_allow_html=True,
+        )
+    with der:
+        seguridad = i.pasos[-1]
+        st.markdown(
+            f'<div class="ec-why-sure {seguridad.tono}"><span class="t">{html(seguridad.titulo)}</span>'
+            f'<b>{html(seguridad.cifra)}</b><p>{html(seguridad.texto)}</p></div>',
+            unsafe_allow_html=True,
+        )
+
+    izq, der = st.columns([1.15, 1], gap="medium")
+    with izq, st.container(key="ecw_pasos"):
+        cols = st.columns(2, gap="small")
+        for n, paso in enumerate(i.pasos[:4]):
+            with cols[n % 2]:
+                st.markdown(
+                    f'<div class="ec-step-card {paso.tono}"><span class="t">{html(paso.titulo)}</span>'
+                    f'<b class="ec-num">{html(paso.cifra)}</b><p>{html(paso.texto)}</p></div>',
+                    unsafe_allow_html=True,
+                )
+    with der, st.container(key="ecw_lado"):
+        st.markdown(
+            '<div class="ec-why-list"><h4>¿Qué cambiaría la decisión?</h4>'
+            + "".join(f"<div><span>↻</span>{html(c)}</div>" for c in i.cambiaria)
+            + '</div><div class="ec-why-list rec"><h4>Qué te recomendamos</h4>'
+            + "".join(f"<div><span>→</span>{html(r)}</div>" for r in i.recomendaciones)
+            + "</div>",
+            unsafe_allow_html=True,
+        )

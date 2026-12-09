@@ -29,6 +29,7 @@ estimador_costos/
 │   ├── carga.py               # Adaptador de lectura y validación de Excel (M0)
 │   ├── asistente.py           # Asistente de datos faltantes: detecta, recomienda y completa (M0+)
 │   ├── explicaciones.py       # Explicaciones en lenguaje simple de cada variable
+│   ├── interpretacion.py      # Interpretación del resultado: por qué conviene o no
 │   ├── plantilla.py           # Plantilla descargable y libro generado desde el formulario
 │   ├── reporte.py             # Generación de informes en Excel y gráficos estáticos (M8)
 │   ├── pipeline.py            # Orquestador del flujo analítico integral
@@ -102,6 +103,8 @@ streamlit run app.py
 La aplicación se abrirá automáticamente en `http://localhost:8501`.
 
 El panel es un dashboard de una sola pantalla (sin scroll a 1366×768) con seis pestañas: **Resumen** (veredicto, 5 indicadores y gráficos de costo, desglose de adopción, factores que más pesan y umbral de rentabilidad), Escenarios, Sensibilidad (con el control ±x %), Datos reales, Evidencia y Exportar. El archivo se procesa al subirlo, sin botón. La RBC se presenta con cuatro decimales. Si el archivo y la sensibilidad no cambian se reutilizan los resultados; quitar el archivo elimina resultados, errores y descargas. Los errores inesperados se registran en el servidor, sin exponer detalles técnicos en pantalla.
+
+**Pestaña «¿Por qué?».** Explica el resultado en lenguaje simple: lo que ganas, lo que cuesta usar agentes, el balance, el punto de equilibrio y qué tan seguro es; además qué cambiaría la decisión y qué te recomendamos hacer (`modelo/interpretacion.py`, sin recalcular nada).
 
 **Tres formas de empezar.** La pantalla de inicio ofrece: subir el Excel propio; llenar un **formulario guiado** de 4 pasos (proyecto, agentes de IA, ajustes COCOMO opcionales, revisión) que genera el libro automáticamente y permite descargarlo; o **descargar la plantilla** vacía (celdas amarillas) o un ejemplo lleno. También hay un botón para probar con un proyecto de ejemplo. Cada valor recomendado trae una explicación en lenguaje simple («Te recomendamos… porque…») y un botón «¿Qué es esto?» con su significado, su efecto en el resultado y cómo obtener el dato propio (`modelo/explicaciones.py`).
 

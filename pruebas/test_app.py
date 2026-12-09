@@ -102,6 +102,7 @@ def test_upload_processes_automatically_and_renders_six_tabs_and_downloads():
     assert at.session_state["diagnostico"] is None
     assert [t.label for t in at.tabs] == [
         ":material/dashboard: Resumen",
+        ":material/lightbulb: ¿Por qué?",
         ":material/table_chart: Escenarios",
         ":material/tune: Sensibilidad",
         ":material/fact_check: Datos reales",
@@ -122,7 +123,7 @@ def test_complete_workbook_without_case_still_calculates():
     assert not at.exception
     assert at.session_state["resultado"] is not None
     assert at.session_state["resultado"].contraste is None
-    assert len(at.tabs) == 6
+    assert len(at.tabs) == 7
     assert len(at.download_button) == 4
 
 
@@ -144,7 +145,7 @@ def test_verdict_and_robustness_labels(tmp_path, verdict, robust):
     at.session_state["resultado"] = result
     at.run()
     assert not at.exception
-    assert len(at.tabs) == 6
+    assert len(at.tabs) == 7
     text = _html(at)
     if verdict == "conviene":
         assert "Conviene usar agentes" in text
@@ -388,7 +389,7 @@ def test_assistant_confirmation_calculates_with_recommended_value(monkeypatch):
     assert asistidos and ("Costo por persona-mes (USD)", 1027.03) in asistidos
     nombre, contenido = at.session_state["libro_completado"]
     assert nombre == "falta_cpm_completado.xlsx" and contenido[:2] == b"PK"
-    assert len(at.tabs) == 6
+    assert len(at.tabs) == 7
     assert len(at.download_button) == 5
     assert "btn_confirmar" not in [b.key for b in at.button]
     assert at.session_state["diagnostico"] is None
@@ -424,7 +425,7 @@ def test_assistant_asks_for_size_explains_what_is_missing_then_calculates():
     _boton(at, "btn_confirmar").click().run()
     assert not at.exception
     assert at.session_state["resultado"].entradas.proyecto.size_ksloc == 12.5
-    assert len(at.tabs) == 6
+    assert len(at.tabs) == 7
 
 
 def test_assistant_currency_requires_explicit_confirmation():
