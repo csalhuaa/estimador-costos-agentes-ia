@@ -80,6 +80,11 @@ if fuente is not None:
 elif s.modo != "formulario":
     estado.limpiar()
 
+# A confirmed assistant calculation runs here, before drawing the body, so the
+# result appears in this same pass (no blank page between screens).
+if fuente is not None:
+    estado.ejecutar_pendiente(fuente, x_pct)
+
 # Body ----------------------------------------------------------------------------
 if fuente is None and s.modo == "formulario":
     formulario.render(_calcular_formulario)
@@ -96,7 +101,7 @@ elif s.diagnostico is not None and s.resultado is None:
     vistas.asistente(
         s.diagnostico,
         s.problemas,
-        al_confirmar=lambda valores: estado.confirmar(fuente, valores, x_pct),
+        al_confirmar=estado.pedir_calculo,
     )
 elif s.problemas:
     vistas.problemas(s.problemas)

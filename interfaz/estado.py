@@ -10,6 +10,7 @@ from hashlib import sha256
 import logging
 from pathlib import Path
 import tempfile
+import time
 
 import streamlit as st
 
@@ -18,6 +19,13 @@ from modelo.errores import ErrorDeEntrada
 from modelo.reporte import escribir_reporte
 
 logger = logging.getLogger(__name__)
+if not logger.handlers:
+    # Visible in the terminal that runs Streamlit (and in Streamlit Cloud logs).
+    _h = logging.StreamHandler()
+    _h.setFormatter(logging.Formatter("[estimador] %(asctime)s %(message)s", "%H:%M:%S"))
+    logger.addHandler(_h)
+    logger.setLevel(logging.INFO)
+    # Keep propagating so test log capture and hosting log collectors still see it.
 
 _CLAVES = (
     "resultado",
@@ -32,6 +40,7 @@ _CLAVES = (
     "asistidos",
     "libro_completado",
     "error_detalle",
+    "calculo_pendiente",
 )
 
 _ERROR_INESPERADO = (
@@ -170,10 +179,35 @@ def _ejecutar(
         _calcular(ruta, carpeta, x_pct)
 
 
+def pedir_calculo(valores: dict) -> None:
+    """Record the confirmed values; ``ejecutar_pendiente`` calculates them."""
+    st.session_state.calculo_pendiente = dict(valores)
+
+
+def ejecutar_pendiente(archivo, x_pct: float) -> bool:
+    """Run a pending confirmation with visible progress. True if one ran."""
+    valores = st.session_state.get("calculo_pendiente")
+    if valores is None or archivo is None:
+        return False
+    st.session_state.calculo_pendiente = None
+    aviso = st.empty()
+    with aviso.container():
+        with st.status("Calculando con tus datos…", expanded=True) as progreso:
+            st.write("1 · Aplicando los valores que confirmaste a una copia de tu Excel")
+            st.write("2 · Validando y calculando los tres escenarios")
+            st.write("3 · Preparando el resumen y los reportes")
+            confirmar(archivo, valores, x_pct)
+            progreso.update(label="Listo", state="complete")
+    aviso.empty()
+    return True
+
+
 def confirmar(archivo, valores: dict, x_pct: float) -> None:
     """Apply the user-confirmed values to a copy of the workbook and calculate."""
     s = st.session_state
     diagnostico = s.diagnostico
+    inicio = time.perf_counter()
+    logger.info("Confirmación recibida: %d valores para %s", len(valores), archivo.name)
     try:
         datos = archivo.getvalue()
         huella = sha256(datos).hexdigest()
@@ -185,6 +219,11 @@ def confirmar(archivo, valores: dict, x_pct: float) -> None:
             valores,
             sugerencias=diagnostico.sugerencias if diagnostico is not None else None,
         )
+        logger.info(
+            "Cálculo terminado en %.1f s (resultado=%s)",
+            time.perf_counter() - inicio,
+            s.resultado is not None,
+        )
         if diagnostico is not None:
             s.asistidos = tuple(
                 (sug.etiqueta, valores[sug.clave])
@@ -193,6 +232,7 @@ def confirmar(archivo, valores: dict, x_pct: float) -> None:
             )
     except ErrorDeEntrada as exc:
         # Keep the assistant open so the user can adjust the values.
+        logger.info("El cálculo rechazó %d valor(es)", len(exc.problemas))
         limpiar()
         s.diagnostico, s.problemas = diagnostico, exc.problemas
         s.file_hash, s.archivo_nombre = huella, archivo.name

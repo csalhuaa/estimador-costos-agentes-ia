@@ -477,8 +477,9 @@ def asistente(diagnostico, errores_confirmacion=None, al_confirmar=None):
             st.session_state.pop(marca_intento, None)
             if al_confirmar is None:
                 return valores
-            with st.spinner("Calculando… unos segundos"):
-                al_confirmar(valores)
+            # Only flag the request here; the app runs the calculation at the top
+            # of the next pass with a full-width progress panel (see app.py).
+            al_confirmar(valores)
             st.rerun()
     if pulsado and errores:
         st.rerun()
