@@ -6,7 +6,7 @@ all calculations live in ``modelo`` and are reached through ``interfaz.estado``.
 
 import streamlit as st
 
-from interfaz import estado, vistas
+from interfaz import estado, formulario, vistas
 from interfaz.componentes import glosario, marca
 from interfaz.tema import aplicar_tema
 
@@ -19,9 +19,36 @@ st.set_page_config(
 aplicar_tema()
 estado.inicializar()
 st.session_state.setdefault("x_pct", 20.0)
+st.session_state.setdefault("fuente", None)
+st.session_state.setdefault("modo", None)
+
+
+@st.cache_data(show_spinner=False)
+def _plantillas():
+    """Downloadable template and filled example (built once per server)."""
+    try:
+        from modelo import plantilla
+
+        return plantilla.generar_plantilla(), plantilla.ejemplo()
+    except Exception:  # noqa: BLE001 -- the home page must load even without them
+        return None, None
+
+
+def _calcular_formulario(valores: dict) -> None:
+    """Build a workbook from the form and send it through the normal path."""
+    import tempfile
+    from pathlib import Path
+
+    from modelo import plantilla
+
+    nombre = (valores.get("proyecto:nombre") or "formulario").strip()
+    seguro = "".join(c if c.isalnum() else "_" for c in nombre)[:40] or "formulario"
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = plantilla.construir_desde_formulario(valores, Path(tmp) / f"{seguro}.xlsx")
+        estado.usar_fuente(ruta.name, ruta.read_bytes(), "formulario")
 
 # Top bar -------------------------------------------------------------------------
-izq, centro, der = st.columns([2.2, 3.4, 0.9], gap="small", vertical_alignment="center")
+izq, centro, der = st.columns([2.1, 3.1, 1.45], gap="small", vertical_alignment="center")
 with izq:
     marca()
 with centro:
@@ -32,26 +59,44 @@ with centro:
         label_visibility="collapsed",
     )
 with der:
-    with st.popover("Ayuda", icon=":material/help:", width="stretch"):
+    a, b = st.columns([1, 1], gap="small")
+    with a.popover("Ayuda", icon=":material/help:", width="stretch"):
         glosario()
+    if b.button("Inicio", icon=":material/home:", width="stretch", key="btn_inicio"):
+        estado.volver_al_inicio()
+        formulario.reiniciar()
+        st.rerun()
 
 x_pct = float(st.session_state.x_pct)
-if archivo is not None:
+s = st.session_state
+if archivo is not None and s.fuente is not None:
+    s.fuente, s.modo = None, None  # a real upload always wins
+fuente = archivo if archivo is not None else s.fuente
+if fuente is not None:
     with st.spinner("Revisando tu archivo…"):
-        estado.procesar(archivo, x_pct)
-else:
+        estado.procesar(fuente, x_pct)
+    if getattr(fuente, "origen", None) == "formulario" and s.resultado is not None and not s.libro_completado:
+        s.libro_completado = (fuente.name, fuente.getvalue())
+elif s.modo != "formulario":
     estado.limpiar()
 
-s = st.session_state
-
 # Body ----------------------------------------------------------------------------
-if archivo is None and s.resultado is None and not s.problemas:
-    vistas.inicio()
+if fuente is None and s.modo == "formulario":
+    formulario.render(_calcular_formulario)
+elif fuente is None and s.resultado is None and not s.problemas:
+    plantilla_bytes, ejemplo_bytes = _plantillas()
+    accion = vistas.inicio(plantilla_bytes, ejemplo_bytes)
+    if accion == "formulario":
+        s.modo = "formulario"
+        st.rerun()
+    elif accion == "ejemplo" and ejemplo_bytes:
+        estado.usar_fuente("ejemplo_entradas.xlsx", ejemplo_bytes, "ejemplo")
+        st.rerun()
 elif s.diagnostico is not None and s.resultado is None:
     vistas.asistente(
         s.diagnostico,
         s.problemas,
-        al_confirmar=lambda valores: estado.confirmar(archivo, valores, x_pct),
+        al_confirmar=lambda valores: estado.confirmar(fuente, valores, x_pct),
     )
 elif s.problemas:
     vistas.problemas(s.problemas)

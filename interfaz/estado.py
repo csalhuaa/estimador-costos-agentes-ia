@@ -53,6 +53,37 @@ def inicializar() -> None:
             limpiar()
 
 
+class ArchivoVirtual:
+    """In-memory workbook with the same interface as Streamlit's UploadedFile.
+
+    The sample example and the web form produce a workbook too, so every source
+    goes through the very same path (diagnosis, assistant, calculation).
+    """
+
+    def __init__(self, nombre: str, datos: bytes, origen: str):
+        self.name, self._datos, self.origen = nombre, datos, origen
+
+    def getvalue(self) -> bytes:
+        return self._datos
+
+
+def usar_fuente(nombre: str, datos: bytes, origen: str) -> None:
+    """Select a non-upload source (``ejemplo`` or ``formulario``)."""
+    limpiar()
+    st.session_state.fuente = ArchivoVirtual(nombre, datos, origen)
+    st.session_state.modo = None
+
+
+def fuente_activa():
+    return st.session_state.get("fuente")
+
+
+def volver_al_inicio() -> None:
+    limpiar()
+    st.session_state.fuente = None
+    st.session_state.modo = None
+
+
 def limpiar() -> None:
     """Invalidate outputs and their input identity as one state transition."""
     st.session_state.update(dict.fromkeys(_CLAVES))

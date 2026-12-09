@@ -3,6 +3,8 @@
 import pandas as pd
 import streamlit as st
 
+from modelo import asistente as _catalogo
+
 from . import graficos
 from .componentes import kpi, pie, tabla, titulo_panel
 from .formato import etiqueta, html, num, pct, usd, usd_corto
@@ -38,27 +40,68 @@ def _esperado(res):
 # ---------------------------------------------------------------------------------
 
 
-def inicio() -> None:
+def inicio(plantilla_bytes=None, ejemplo_bytes=None) -> str | None:
+    """Home: three clear ways to start. Returns the chosen action or None."""
     st.markdown(
         """
 <div class="ec-land">
-<h2>Sube tu libro Excel y obtén la respuesta en segundos</h2>
-<p>Comparamos el costo de tu proyecto con y sin agentes de IA. Si a tu archivo le
-faltan datos, te recomendamos valores para que puedas calcular igual.</p>
-</div>
-<div class="ec-cards">
-<div class="ec-card"><div class="n">1</div><b>Sube el Excel</b><span>Plantilla de 9 hojas (.xlsx)</span></div>
-<div class="ec-card"><div class="n">2</div><b>Completa lo que falte</b><span>Te sugerimos valores; tú confirmas</span></div>
-<div class="ec-card"><div class="n">3</div><b>Mira la decisión</b><span>¿Conviene? ¿Cuánto ahorras?</span></div>
-<div class="ec-card"><div class="n">4</div><b>Descarga el reporte</b><span>Excel, texto, JSON o imagen</span></div>
+<h2>¿Conviene usar agentes de IA en tu proyecto?</h2>
+<p>Comparamos el costo de tu proyecto con y sin agentes de IA en tres escenarios.
+Elige cómo quieres empezar: no necesitas tener todos los datos, te ayudamos con el resto.</p>
 </div>
 """,
         unsafe_allow_html=True,
     )
+    accion = None
+    c1, c2, c3 = st.columns(3, gap="medium")
+    with c1, st.container(border=True, key="ecl_subir"):
+        st.markdown(
+            '<div class="ec-opt"><span class="ec-opt-ic">upload_file</span>'
+            "<b>Tengo mi Excel</b><span>Súbelo arriba. Si le falta algo, te recomendamos "
+            "los valores y tú confirmas.</span></div>",
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            '<div class="ec-opt-hint">⬆ Arrástralo al cuadro de arriba</div>',
+            unsafe_allow_html=True,
+        )
+    with c2, st.container(border=True, key="ecl_form"):
+        st.markdown(
+            '<div class="ec-opt"><span class="ec-opt-ic">edit_note</span>'
+            "<b>Llenar un formulario</b><span>Sin Excel: responde unas preguntas guiadas "
+            "(4 pasos) y calculamos por ti.</span></div>",
+            unsafe_allow_html=True,
+        )
+        if st.button("Empezar formulario", type="primary", icon=":material/arrow_forward:",
+                     width="stretch", key="btn_form"):
+            accion = "formulario"
+    with c3, st.container(border=True, key="ecl_plant"):
+        st.markdown(
+            '<div class="ec-opt"><span class="ec-opt-ic">download</span>'
+            "<b>Descargar la plantilla</b><span>El Excel de 9 hojas listo para llenar "
+            "(celdas amarillas), o un ejemplo ya lleno.</span></div>",
+            unsafe_allow_html=True,
+        )
+        d1, d2 = st.columns(2, gap="small")
+        if plantilla_bytes:
+            d1.download_button("Plantilla", data=plantilla_bytes, file_name="plantilla_entradas.xlsx",
+                               mime=_DESCARGAS[0][3], icon=":material/download:", width="stretch",
+                               key="dl_plantilla")
+        if ejemplo_bytes:
+            d2.download_button("Ejemplo", data=ejemplo_bytes, file_name="ejemplo_entradas.xlsx",
+                               mime=_DESCARGAS[0][3], icon=":material/download:", width="stretch",
+                               key="dl_ejemplo")
+    st.markdown('<div class="ec-or"><span>o</span></div>', unsafe_allow_html=True)
+    _, centro, _ = st.columns([1.3, 1, 1.3])
+    with centro:
+        if ejemplo_bytes and st.button("Probar con un proyecto de ejemplo", icon=":material/play_circle:",
+                                       width="stretch", key="btn_demo"):
+            accion = "ejemplo"
     st.info(
-        "Sube un archivo Excel (.xlsx) en la barra superior para empezar.",
+        "Sube un archivo Excel (.xlsx) en la barra superior para empezar, o elige una opción.",
         icon=":material/upload_file:",
     )
+    return accion
 
 
 def _lista_problemas(lista, alto: int | None = None) -> None:
@@ -118,6 +161,27 @@ def _pide(s) -> bool:
     return s.requiere_usuario or _es_moneda_distinta(s)
 
 
+def _explicacion(s):
+    """Plain-language explanation for a suggestion; None if unavailable."""
+    try:
+        from modelo.explicaciones import explicar
+
+        exp = dict(explicar(s.clave, s.recomendado))
+        simbolo = s.clave.split(":", 1)[-1]
+        base = _catalogo.AGENTES.get(simbolo) if s.clave.startswith("parametros_ia:") else None
+        if base and s.fuente != base[2] and s.tipo == "trio":
+            # The range came from the user's own studies, not from the catalog.
+            lo, mid, hi = (float(x) for x in s.recomendado)
+            coma = lambda x: _fmt(x).replace(".", ",")
+            exp["porque"] = (
+                f"Te recomendamos usar entre {coma(lo)} y {coma(hi)}, con {coma(mid)} esperado: "
+                f"{s.fuente[0].lower()}{s.fuente[1:]}."
+            )
+        return exp
+    except Exception:  # noqa: BLE001 -- explanations must never break the form
+        return None
+
+
 def _rango_html(trio) -> str:
     """Min–expected–max drawn as a small range bar."""
     lo, mid, hi = (float(x) for x in trio)
@@ -175,12 +239,14 @@ def _tarjeta(s, idx: str, store: dict, intento: bool):
     }[estado]
     with st.container(border=True, key=f"ecc_{estado}_{idx}"):
         icono = _ICONO.get(s.grupo, "info")
+        porque = s.motivo and f'<span class="why">{html(s.motivo)}</span>'
         st.markdown(
             f'<div class="ec-card-h"><span class="ec-ic">{icono}</span>'
-            f'<div class="t"><b>{html(s.etiqueta)}</b><span class="why">{html(s.motivo)}</span></div>'
+            f'<div class="t"><b>{html(s.etiqueta)}</b>{porque or ""}</div>'
             f'<span class="ec-badge {estado}">{html(texto_estado)}</span></div>',
             unsafe_allow_html=True,
         )
+        exp = _explicacion(s)
         if not pide:
             cambiar = st.toggle(
                 "Usar otro valor",
@@ -247,7 +313,20 @@ def _tarjeta(s, idx: str, store: dict, intento: bool):
             store[s.clave] = valor
 
         fuente = _EJEMPLO.get(s.clave, s.fuente) if s.requiere_usuario else s.fuente
-        st.markdown(f'<div class="ec-card-f" title="{html(fuente)}">{html(fuente)}</div>', unsafe_allow_html=True)
+        if exp:
+            st.markdown(
+                f'<div class="ec-reco"><span class="ec-reco-ic">lightbulb</span>'
+                f"<span>{html(exp['porque'])}</span></div>",
+                unsafe_allow_html=True,
+            )
+            with st.popover("¿Qué es esto?", icon=":material/help:"):
+                st.markdown(f"**{s.etiqueta}**")
+                st.markdown(exp["que_es"])
+                st.markdown(f":material/trending_up: {exp['impacto']}")
+                st.markdown(f":material/tips_and_updates: {exp['consejo']}")
+                st.caption(f"Fuente: {fuente}")
+        else:
+            st.markdown(f'<div class="ec-card-f" title="{html(fuente)}">{html(fuente)}</div>', unsafe_allow_html=True)
     return valor, _validar(s, valor)
 
 

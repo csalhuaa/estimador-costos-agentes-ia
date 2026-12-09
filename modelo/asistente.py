@@ -479,6 +479,9 @@ def _detectar_agentes(wv, wf) -> list[Sugerencia]:
 
         if not motivos:
             continue
+        if not relleno and tuple(trio) != tuple(defecto):
+            # The numbers are the user's own (only re-ordered or converted).
+            fuente = "son tus propios valores del Excel, solo corregidos"
         # Mensaje compacto: motivos únicos, en orden de aparición.
         unicos = list(dict.fromkeys(motivos))
         sugerencias.append(

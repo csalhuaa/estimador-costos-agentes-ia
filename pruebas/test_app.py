@@ -77,11 +77,20 @@ def _boton(at, key):
 # ---------------------------------------------------------------------------------
 
 
+def _landing_ok(at):
+    """Home shows the three ways to start and the template downloads only."""
+    keys = {b.key for b in at.button}
+    assert {"btn_form", "btn_demo"} <= keys
+    assert "btn_confirmar" not in keys
+    assert {d.key for d in at.download_button} <= {"dl_plantilla", "dl_ejemplo"}
+    return True
+
+
 def test_landing_has_uploader_and_instructions_but_no_calculate_button():
     at = app_test().run()
     assert not at.exception
     assert len(at.file_uploader) == 1
-    assert len(at.button) == 0
+    assert _landing_ok(at)
     assert any("Sube un archivo Excel (.xlsx)" in str(i.value) for i in at.info)
     assert len(at.tabs) == 0
 
@@ -208,7 +217,7 @@ def test_upload_cache_slider_replace_remove_and_reupload(monkeypatch):
     assert not at.exception
     for key in ESTADO:
         assert at.session_state[key] is None
-    assert len(at.download_button) == 0
+    assert _landing_ok(at)
     assert len(at.tabs) == 0
     assert any("Sube un archivo Excel" in str(i.value) for i in at.info)
 
@@ -334,7 +343,7 @@ def test_legacy_cache_invalidates_outputs_errors_and_input_identity(decision):
     assert not at.exception
     for key in ESTADO:
         assert at.session_state[key] is None
-    assert len(at.download_button) == 0
+    assert _landing_ok(at)
     assert not at.error
     assert any("Sube un archivo Excel" in str(i.value) for i in at.info)
 
@@ -472,4 +481,4 @@ def test_removing_file_during_assistant_clears_state():
     for key in ESTADO:
         assert at.session_state[key] is None
     assert any("Sube un archivo Excel" in str(i.value) for i in at.info)
-    assert len(at.button) == 0
+    assert _landing_ok(at)
