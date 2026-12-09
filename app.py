@@ -7,7 +7,7 @@ all calculations live in ``modelo`` and are reached through ``interfaz.estado``.
 import streamlit as st
 
 from interfaz import estado, formulario, vistas
-from interfaz.componentes import glosario, marca
+from interfaz.componentes import accesibilidad, glosario, marca
 from interfaz.tema import aplicar_tema
 
 st.set_page_config(
@@ -17,6 +17,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 aplicar_tema()
+accesibilidad()
 estado.inicializar()
 st.session_state.setdefault("x_pct", 20.0)
 st.session_state.setdefault("fuente", None)

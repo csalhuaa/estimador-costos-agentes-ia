@@ -6,7 +6,7 @@ import streamlit as st
 from modelo import asistente as _catalogo
 
 from . import graficos
-from .componentes import info, kpi, pie, tabla, titulo_panel
+from .componentes import info, kpi, pie, tabla, tabla_texto, titulo_panel
 from .formato import etiqueta, html, num, pct, usd, usd_corto
 from .iconos import svg
 
@@ -56,19 +56,19 @@ Elige cómo quieres empezar: no necesitas tener todos los datos, te ayudamos con
     c1, c2, c3 = st.columns(3, gap="medium")
     with c1, st.container(border=True, key="ecl_subir"):
         st.markdown(
-            '<div class="ec-opt"><span class="ec-opt-ic">upload_file</span>'
-            "<b>Tengo mi Excel</b><span>Súbelo arriba. Si le falta algo, te recomendamos "
+            '<div class="ec-opt"><span class="ec-opt-ic" aria-hidden="true">upload_file</span>'
+            "<h3>Tengo mi Excel</h3><span>Súbelo arriba. Si le falta algo, te recomendamos "
             "los valores y tú confirmas.</span></div>",
             unsafe_allow_html=True,
         )
         st.markdown(
-            '<div class="ec-opt-hint">⬆ Arrástralo al cuadro de arriba</div>',
+            '<div class="ec-opt-hint"><span aria-hidden="true">⬆</span> Arrástralo al cuadro de arriba</div>',
             unsafe_allow_html=True,
         )
     with c2, st.container(border=True, key="ecl_form"):
         st.markdown(
-            '<div class="ec-opt"><span class="ec-opt-ic">edit_note</span>'
-            "<b>Llenar un formulario</b><span>Sin Excel: responde unas preguntas guiadas "
+            '<div class="ec-opt"><span class="ec-opt-ic" aria-hidden="true">edit_note</span>'
+            "<h3>Llenar un formulario</h3><span>Sin Excel: responde unas preguntas guiadas "
             "(4 pasos) y calculamos por ti.</span></div>",
             unsafe_allow_html=True,
         )
@@ -77,8 +77,8 @@ Elige cómo quieres empezar: no necesitas tener todos los datos, te ayudamos con
             accion = "formulario"
     with c3, st.container(border=True, key="ecl_plant"):
         st.markdown(
-            '<div class="ec-opt"><span class="ec-opt-ic">download</span>'
-            "<b>Descargar la plantilla</b><span>El Excel de 9 hojas listo para llenar "
+            '<div class="ec-opt"><span class="ec-opt-ic" aria-hidden="true">download</span>'
+            "<h3>Descargar la plantilla</h3><span>El Excel de 9 hojas listo para llenar "
             "(celdas amarillas), o un ejemplo ya lleno.</span></div>",
             unsafe_allow_html=True,
         )
@@ -97,10 +97,6 @@ Elige cómo quieres empezar: no necesitas tener todos los datos, te ayudamos con
         if ejemplo_bytes and st.button("Probar con un proyecto de ejemplo", icon=":material/play_circle:",
                                        width="stretch", key="btn_demo"):
             accion = "ejemplo"
-    st.info(
-        "Sube un archivo Excel (.xlsx) en la barra superior para empezar, o elige una opción.",
-        icon=":material/upload_file:",
-    )
     return accion
 
 
@@ -109,7 +105,7 @@ def _lista_problemas(lista, alto: int | None = None) -> None:
         f'<div class="ec-fix">{svg("x_circle", 14)} '
         f"<b>{html(_PROBLEMA.get(p.codigo, p.mensaje))}</b> · "
         f'<code>{html(p.hoja)}{"!" + html(p.celda) if p.celda else ""}</code> '
-        f'<span style="opacity:.6">{html(p.mensaje)}</span></div>'
+        f'<span class="ec-muted">{html(p.mensaje)}</span></div>'
         for p in lista
     )
     with st.container(height=alto, border=False) if alto else st.container():
@@ -241,7 +237,7 @@ def _tarjeta(s, idx: str, store: dict, intento: bool):
         icono = _ICONO.get(s.grupo, "info")
         porque = s.motivo and f'<span class="why">{html(s.motivo)}</span>'
         st.markdown(
-            f'<div class="ec-card-h"><span class="ec-ic">{icono}</span>'
+            f'<div class="ec-card-h"><span class="ec-ic" aria-hidden="true">{icono}</span>'
             f'<div class="t"><b>{html(s.etiqueta)}</b>{porque or ""}</div>'
             f'<span class="ec-badge {estado}">{html(texto_estado)}</span></div>',
             unsafe_allow_html=True,
@@ -315,7 +311,7 @@ def _tarjeta(s, idx: str, store: dict, intento: bool):
         fuente = _EJEMPLO.get(s.clave, s.fuente) if s.requiere_usuario else s.fuente
         if exp:
             st.markdown(
-                f'<div class="ec-reco"><span class="ec-reco-ic">lightbulb</span>'
+                f'<div class="ec-reco"><span class="ec-reco-ic" aria-hidden="true">lightbulb</span>'
                 f"<span>{html(exp['porque'])}</span></div>",
                 unsafe_allow_html=True,
             )
@@ -335,7 +331,7 @@ def _anillo(hechos: int, total: int, color: str) -> str:
     frac = hechos / total if total else 1
     r, c = 30, 2 * 3.14159 * 30
     return (
-        f'<svg width="76" height="76" viewBox="0 0 76 76" class="ec-ring">'
+        f'<svg width="76" height="76" viewBox="0 0 76 76" class="ec-ring" aria-hidden="true" focusable="false">'
         f'<circle cx="38" cy="38" r="{r}" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width="7"/>'
         f'<circle cx="38" cy="38" r="{r}" fill="none" stroke="{color}" stroke-width="7" stroke-linecap="round" '
         f'stroke-dasharray="{c * frac:.1f} {c:.1f}" transform="rotate(-90 38 38)"/>'
@@ -597,11 +593,11 @@ def resumen(res) -> None:
         )
         st.markdown(
             f'<div class="ec-verdict {"pos" if positivo else "neg"}">'
-            f'<div class="ic">{svg("check_circle" if positivo else "x_circle", 34)}</div><div>'
+            f'<div class="ic" aria-hidden="true">{svg("check_circle" if positivo else "x_circle", 34)}</div><div>'
             f'<div class="t">{"Conviene usar agentes" if positivo else "No conviene usar agentes"}</div>'
-            f'<div class="s">{html(sub)}</div>{tag}</div></div>',
+            f'<div class="s">{html(sub)}</div>'
+            f'<div class="ec-tagrow">{tag}{info(_AYUDA_CERTEZA)}</div></div></div>',
             unsafe_allow_html=True,
-            help=_AYUDA_CERTEZA,
         )
     with cols[1]:
         kpi("Sin agentes", usd_corto(b.C_trad), "costo sin IA",
@@ -621,6 +617,7 @@ def resumen(res) -> None:
             "pos" if esp.ahorro_neto > 0 else "neg",
             ayuda="La diferencia entre lo que ahorran los agentes y lo que cuesta usarlos. "
                   "Positivo = ganas dinero; negativo = pierdes. Es lo que decide el veredicto.",
+            lado="der",
         )
     with cols[4]:
         rbc = esp.rbc
@@ -633,6 +630,7 @@ def resumen(res) -> None:
             "" if rbc is None else ("pos" if rbc > 1 else "neg"),
             ayuda="Cuánto te devuelve cada dólar que pones en agentes. Mayor que 1 = recuperas más "
                   f"de lo que gastas (conviene); menor que 1 = pierdes. Valor exacto: {num(rbc, 4) if rbc else '—'}.",
+            lado="der",
         )
     with cols[5]:
         m = esp.recuperacion_meses
@@ -718,7 +716,7 @@ def _umbral(res) -> None:
     with st.container(border=True, key="ec_umbral"):
         a, b = st.columns([1.3, 3], vertical_alignment="center", gap="medium")
         a.markdown(
-            f'<div class="ec-ph"><b class="h">¿Rinden lo suficiente?</b></div>'
+            f'<div class="ec-ph"><h2 class="h">¿Rinden lo suficiente?</h2></div>'
             f'<div class="ec-foot" style="margin-top:.1rem">Los agentes deben ahorrar al menos '
             f"<b>{pct(r_min, 0)}</b> del tiempo; se espera <b>{pct(r, 0)}</b> "
             f'<span class="{"ec-pos" if ok else "ec-neg"}">'
@@ -907,65 +905,80 @@ def evidencia(res) -> None:
             "¿De dónde sale cada parámetro?",
             "Los supuestos no tienen estudio publicado: léelos con cautela",
         )
-        st.dataframe(
+        tabla_texto(
+            ["Parámetro", "Mín", "Esperado", "Máx", "Origen", "Estudios", "Justificación"],
             [
-                {
-                    "Parámetro": etiqueta(n),
-                    "Mín": getattr(par, n).minimo,
-                    "Esperado": getattr(par, n).esperado,
-                    "Máx": getattr(par, n).maximo,
-                    "Origen": getattr(par, n).origen,
-                    "Estudios": "; ".join(getattr(par, n).ids_estudios) or "—",
-                    "Justificación": getattr(par, n).justificacion,
-                }
+                [
+                    html(etiqueta(n)),
+                    html(_dato(getattr(par, n).minimo)),
+                    html(_dato(getattr(par, n).esperado)),
+                    html(_dato(getattr(par, n).maximo)),
+                    html(getattr(par, n).origen),
+                    html("; ".join(getattr(par, n).ids_estudios) or "—"),
+                    html(getattr(par, n).justificacion),
+                ]
                 for n in nombres
             ],
-            width="stretch",
-            hide_index=True,
-            height="stretch",
+            "Parámetros y su origen",
+            "par",
+            numericas=(1, 2, 3),
         )
     izq, der = st.columns([3, 2], gap="medium")
     with izq, st.container(border=True, key="ech_est"):
         titulo_panel("Estudios", f"{len(e.estudios)} registrados")
         if e.estudios:
-            st.dataframe(
+            tabla_texto(
+                ["Id", "Autores", "Año", "Título", "r", "Cumple", "Enlace"],
                 [
-                    {
-                        "Id": s.id,
-                        "Autores": s.autores,
-                        "Año": s.ano,
-                        "Título": s.titulo,
-                        "r": s.r_equivalente,
-                        "Cumple": s.cumple,
-                        "Enlace": s.doi_url or None,
-                    }
+                    [
+                        html(s.id),
+                        html(s.autores),
+                        html(s.ano),
+                        html(s.titulo),
+                        "—" if s.r_equivalente is None else html(s.r_equivalente),
+                        html(s.cumple),
+                        _enlace(s.doi_url),
+                    ]
                     for s in e.estudios
                 ],
-                width="stretch",
-                hide_index=True,
-                height="stretch",
-                column_config={"Enlace": st.column_config.LinkColumn("Enlace")},
+                "Estudios registrados",
+                "est",
+                numericas=(4,),
+                cortas=(0, 2),
             )
         else:
             st.caption("Sin estudios registrados.")
     with der, st.container(border=True, key="ech_avi"):
         titulo_panel("Avisos", f"{len(e.avisos)}")
         if e.avisos:
-            st.dataframe(
+            tabla_texto(
+                ["Aviso", "Detalle", "Celda"],
                 [
-                    {
-                        "Aviso": _AVISO.get(a.codigo, a.codigo),
-                        "Detalle": a.mensaje,
-                        "Celda": f"{a.hoja}!{a.celda}".rstrip("!"),
-                    }
+                    [
+                        html(_AVISO.get(a.codigo, a.codigo)),
+                        html(a.mensaje),
+                        html(f"{a.hoja}!{a.celda}".rstrip("!")),
+                    ]
                     for a in e.avisos
                 ],
-                width="stretch",
-                hide_index=True,
-                height="stretch",
+                "Avisos",
+                "avi",
             )
         else:
             st.caption("Sin avisos.")
+
+
+def _dato(valor) -> str:
+    return "—" if valor is None else str(valor)
+
+
+def _enlace(url: str | None) -> str:
+    """Link cell; only http(s) addresses become anchors."""
+    if not url:
+        return "—"
+    if url.lower().startswith(("http://", "https://")):
+        return f'<a href="{html(url)}" target="_blank" rel="noopener noreferrer">{html(url)}</a>'
+    return html(url)
 
 
 # ---------------------------------------------------------------------------------
@@ -1000,7 +1013,7 @@ def exportar(reportes: dict | None, libro_completado=None) -> None:
     ):
         with columna, st.container(border=True, key=f"ecx_{indice}"):
             st.markdown(
-                f'<div class="ec-dl"><span class="material-symbols-rounded ec-dl-ic">'
+                f'<div class="ec-dl"><span class="material-symbols-rounded ec-dl-ic" aria-hidden="true">'
                 f"{icono}</span><b>{html(titulo)}</b><span>{html(detalle)}</span>"
                 f"<code>{html(archivo)}</code></div>",
                 unsafe_allow_html=True,
@@ -1063,8 +1076,8 @@ def porque(res, asistidos=None) -> None:
     with izq:
         st.markdown(
             f'<div class="ec-why-head {clase}">'
-            f'<div class="ic">{svg("check_circle" if i.conviene else "x_circle", 30)}</div>'
-            f"<div><h3>{html(i.titular)}</h3><p>{html(i.resumen)}</p></div></div>"
+            f'<div class="ic" aria-hidden="true">{svg("check_circle" if i.conviene else "x_circle", 30)}</div>'
+            f"<div><h2>{html(i.titular)}</h2><p>{html(i.resumen)}</p></div></div>"
             + _balanza(i),
             unsafe_allow_html=True,
         )
@@ -1088,10 +1101,10 @@ def porque(res, asistidos=None) -> None:
                 )
     with der, st.container(key="ecw_lado"):
         st.markdown(
-            '<div class="ec-why-list"><h4>¿Qué cambiaría la decisión?</h4>'
-            + "".join(f"<div><span>↻</span>{html(c)}</div>" for c in i.cambiaria)
-            + '</div><div class="ec-why-list rec"><h4>Qué te recomendamos</h4>'
-            + "".join(f"<div><span>→</span>{html(r)}</div>" for r in i.recomendaciones)
+            '<div class="ec-why-list"><h3>¿Qué cambiaría la decisión?</h3>'
+            + "".join(f"<div><span aria-hidden='true'>↻</span>{html(c)}</div>" for c in i.cambiaria)
+            + '</div><div class="ec-why-list rec"><h3>Qué te recomendamos</h3>'
+            + "".join(f"<div><span aria-hidden='true'>→</span>{html(r)}</div>" for r in i.recomendaciones)
             + "</div>",
             unsafe_allow_html=True,
         )

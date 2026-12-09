@@ -63,6 +63,7 @@ def svg(nombre: str, tamano: int = 18, clase: str = "ec-svg") -> str:
     return (
         f'<svg class="{clase}" width="{tamano}" height="{tamano}" fill="none" '
         f'viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" '
+        f'aria-hidden="true" focusable="false" '
         f'style="display:inline-block;vertical-align:-0.18em;">'
         f'<path stroke-linecap="round" stroke-linejoin="round" d="{path_d}" />'
         f"</svg>"

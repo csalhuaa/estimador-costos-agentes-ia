@@ -35,7 +35,7 @@ def _limpio(chart, alto: int | None = None):
         chart = chart.properties(height=alto)
     return (
         chart.configure_view(strokeWidth=0)
-        .configure_axis(grid=False, domainOpacity=0.35, tickOpacity=0.35, labelFontSize=11)
+        .configure_axis(grid=False, domainOpacity=0.35, tickOpacity=0.35, labelFontSize=12)
     )
 
 
@@ -140,7 +140,7 @@ def desglose(escenario, alto: int | None = None):
     )
     sub = (
         alt.Chart(pd.DataFrame({"t": ["costo total"]}))
-        .mark_text(fontSize=11, opacity=0.6, dy=13, color=_tinta())
+        .mark_text(fontSize=12, opacity=0.85, dy=13, color=_tinta())
         .encode(text="t:N")
     )
     capas = dona + centro + sub
@@ -174,7 +174,7 @@ def tornado(sensibilidad, x_pct: float, top: int | None = None, alto: int | None
                 "Parámetro:N",
                 sort=orden,
                 title=None,
-                axis=alt.Axis(labelLimit=170, labelFontSize=11.5),
+                axis=alt.Axis(labelLimit=170, labelFontSize=12),
                 scale=alt.Scale(paddingInner=0.35, paddingOuter=0.15),
             ),
             yOffset=alt.YOffset("Si el parámetro…:N", sort=[bajar, subir]),
@@ -186,7 +186,7 @@ def tornado(sensibilidad, x_pct: float, top: int | None = None, alto: int | None
             color=alt.Color(
                 "Si el parámetro…:N",
                 scale=alt.Scale(domain=[bajar, subir], range=[BAJA, SUBE]),
-                legend=alt.Legend(orient="top", title=None, labelFontSize=11.5),
+                legend=alt.Legend(orient="top", title=None, labelFontSize=12),
             ),
             tooltip=[
                 alt.Tooltip("Parámetro:N"),

@@ -91,7 +91,7 @@ def test_landing_has_uploader_and_instructions_but_no_calculate_button():
     assert not at.exception
     assert len(at.file_uploader) == 1
     assert _landing_ok(at)
-    assert any("Sube un archivo Excel (.xlsx)" in str(i.value) for i in at.info)
+    assert "Tengo mi Excel" in _html(at)  # the landing no longer repeats it in a banner
     assert len(at.tabs) == 0
 
 
@@ -221,7 +221,7 @@ def test_upload_cache_slider_replace_remove_and_reupload(monkeypatch):
         assert at.session_state[key] is None
     assert _landing_ok(at)
     assert len(at.tabs) == 0
-    assert any("Sube un archivo Excel" in str(i.value) for i in at.info)
+    assert "Tengo mi Excel" in _html(at)  # the landing no longer repeats it in a banner
 
     at.file_uploader[0].upload(filename="changed.xlsx", content=changed).run()
     assert not at.exception
@@ -347,7 +347,7 @@ def test_legacy_cache_invalidates_outputs_errors_and_input_identity(decision):
         assert at.session_state[key] is None
     assert _landing_ok(at)
     assert not at.error
-    assert any("Sube un archivo Excel" in str(i.value) for i in at.info)
+    assert "Tengo mi Excel" in _html(at)  # the landing no longer repeats it in a banner
 
 
 # ---------------------------------------------------------------------------------
@@ -482,5 +482,5 @@ def test_removing_file_during_assistant_clears_state():
     assert not at.exception
     for key in ESTADO:
         assert at.session_state[key] is None
-    assert any("Sube un archivo Excel" in str(i.value) for i in at.info)
+    assert "Tengo mi Excel" in _html(at)  # the landing no longer repeats it in a banner
     assert _landing_ok(at)

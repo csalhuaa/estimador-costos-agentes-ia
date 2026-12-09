@@ -71,7 +71,7 @@ def _campo(titulo: str, icono: str, clave_exp: str, recomendado, clave_key: str)
     caja = st.container(border=True, key=f"ecq_{clave_key}")
     with caja:
         st.markdown(
-            f'<div class="ec-card-h"><span class="ec-ic">{icono}</span>'
+            f'<div class="ec-card-h"><span class="ec-ic" aria-hidden="true">{icono}</span>'
             f'<div class="t"><b>{html(titulo)}</b></div></div>',
             unsafe_allow_html=True,
         )
@@ -92,7 +92,7 @@ def _nota(clave: str, recomendado, texto_extra: str = "") -> None:
     if exp:
         st.markdown(
             f'<div class="ec-q">{html(exp["que_es"])}</div>'
-            f'<div class="ec-reco"><span class="ec-reco-ic">lightbulb</span>'
+            f'<div class="ec-reco"><span class="ec-reco-ic" aria-hidden="true">lightbulb</span>'
             f'<span>{html(texto_extra or exp["porque"])}</span></div>',
             unsafe_allow_html=True,
         )
@@ -299,7 +299,7 @@ def _paso_cocomo(v: dict) -> None:
             else:
                 chip = '<span class="ec-badge own">▼ menos esfuerzo</span>'
             st.markdown(
-                f'<div class="ec-card-h"><span class="ec-ic">tune</span>'
+                f'<div class="ec-card-h"><span class="ec-ic" aria-hidden="true">tune</span>'
                 f'<div class="t"><b>{html(nombre)}</b><span class="ec-q">{html(que_mide)}</span></div>'
                 f"{chip}</div>",
                 unsafe_allow_html=True,
