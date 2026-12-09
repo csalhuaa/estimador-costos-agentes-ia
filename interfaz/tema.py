@@ -298,6 +298,15 @@ header[data-testid="stHeader"] { height: 2.4rem; background: transparent; }
 .ec-or { display: flex; align-items: center; gap: 0.8rem; margin: 0.4rem auto 0; max-width: 22rem; opacity: 0.55; font-size: 0.8rem; }
 .ec-or::before, .ec-or::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: 0.35; }
 
+/* form wizard: COCOMO effort indicator */
+.ec-effort { display: flex; align-items: center; gap: 0.9rem; padding: 0.7rem 0.9rem; border-radius: 0.9rem; border: 1px solid var(--ec-line); background: var(--ec-soft); }
+.ec-effort .g { font-family: var(--ec-mono); font-size: 1.6rem; font-weight: 700; min-width: 5.2rem; text-align: center; }
+.ec-effort b { display: block; font-size: 0.95rem; }
+.ec-effort span { font-size: 0.78rem; opacity: 0.72; }
+.ec-effort.ok .g { color: var(--ec-pos); } .ec-effort.pos .g { color: var(--ec-blue); } .ec-effort.bad .g { color: var(--ec-warn); }
+[class*="st-key-ecq_f_"] [data-testid="stSlider"] { padding: 0 0.4rem; margin-top: 0.9rem; }
+.ec-badge.pos { color: var(--ec-blue); background: color-mix(in srgb, var(--ec-blue) 12%, transparent); }
+
 /* form wizard */
 .ec-steps3 { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
 .ec-steps3 i { width: 1.1rem; height: 1px; background: var(--ec-line); }

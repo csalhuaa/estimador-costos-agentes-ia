@@ -12,6 +12,7 @@ import streamlit as st
 from modelo import asistente
 from modelo.asistente import Sugerencia
 from modelo.constantes import NOMBRES_EM, constantes_predeterminadas
+from modelo import niveles_cocomo as nc
 
 from . import vistas
 from .formato import html
@@ -50,11 +51,18 @@ def _estado() -> dict:
         s.form_size_modo = "Líneas de código"
         s.form_cpm_modo = "Desde mi tarifa por hora"
         s.form_tipico = True
+    if s.get("form_niveles") is None:
+        v = s.form_vals
+        niveles = {}
+        for sim in nc.FACTORES:
+            clave = "proyecto:SCED_EM" if sim == "SCED" else f"proyecto:{sim}"
+            niveles[sim] = nc.nivel_de(sim, v.get(clave, nc.FACTORES[sim][3]["Nominal"]))
+        s.form_niveles = niveles
     return s.form_vals
 
 
 def reiniciar() -> None:
-    for clave in ("form_vals", "form_defaults", "form_store", "form_paso"):
+    for clave in ("form_vals", "form_defaults", "form_store", "form_paso", "form_niveles"):
         st.session_state.pop(clave, None)
 
 
@@ -230,30 +238,93 @@ def _paso_agentes(v: dict) -> None:
     _tarjetas(_agentes(v), "fa")
 
 
+def _valores_factores() -> dict[str, float]:
+    niveles = st.session_state.form_niveles
+    return {sim: nc.FACTORES[sim][3][niveles[sim]] for sim in nc.FACTORES}
+
+
+def _ajustados() -> list[str]:
+    return [sim for sim, nivel in st.session_state.form_niveles.items() if nivel != "Nominal"]
+
+
 def _paso_cocomo(v: dict) -> None:
     s = st.session_state
-    s.form_tipico = st.toggle(
-        "Mi proyecto es típico: usar los niveles nominales de COCOMO II (recomendado)",
-        value=s.form_tipico, key="fq_tipico",
-    )
-    if s.form_tipico:
+    valores = _valores_factores()
+    efecto = nc.efecto_relativo(valores, v.get("proyecto:Size"))
+    cambio = (efecto - 1) * 100
+    ajustados = _ajustados()
+    if abs(cambio) < 0.5:
+        clase, texto = "ok", "Igual que un proyecto típico"
+    elif cambio > 0:
+        clase, texto = "bad", f"{cambio:+.0f} % más esfuerzo que un proyecto típico"
+    else:
+        clase, texto = "pos", f"{abs(cambio):.0f} % menos esfuerzo que un proyecto típico"
+
+    cab, accion = st.columns([4, 1.2], vertical_alignment="center", gap="medium")
+    with cab:
         st.markdown(
-            '<div class="ec-reco big"><span class="ec-reco-ic">lightbulb</span><span>'
-            "Te recomendamos dejar los 23 factores en su nivel <b>nominal</b> (promedio): "
-            "así COCOMO II estima como un proyecto típico. Cámbialos solo si sabes, por ejemplo, "
-            "que tu equipo es muy experimentado o que el sistema es muy complejo.</span></div>",
+            f'<div class="ec-effort {clase}"><div class="g">×{efecto:.2f}</div><div>'
+            f"<b>{html(texto)}</b><span>Elige el nivel que mejor describe tu proyecto. "
+            f"«Nominal» es el promedio: si no estás seguro, déjalo así. "
+            f"{len(ajustados)} de {len(nc.FACTORES)} factores ajustados.</span></div></div>",
             unsafe_allow_html=True,
         )
-    else:
-        _tarjetas(_factores(v), "fc")
+    with accion:
+        if st.button("Todo típico", icon=":material/restart_alt:", width="stretch",
+                     disabled=not ajustados, key="fq_reset_niveles"):
+            for sim in nc.FACTORES:
+                s.form_niveles[sim] = "Nominal"
+                s.pop(f"fq_nivel_{sim}", None)
+            st.rerun()
+
+    conteo = {g: sum(1 for f in nc.FACTORES.values() if f[0] == g) for g in nc.GRUPOS}
+    opciones = [f"{g} · {conteo[g]}" for g in nc.GRUPOS]
+    elegido = st.segmented_control(
+        "Grupo", opciones, default=opciones[0], key="fq_grupo", label_visibility="collapsed",
+    ) or opciones[0]
+    grupo = elegido.split(" · ")[0]
+
+    simbolos = [sim for sim, f in nc.FACTORES.items() if f[0] == grupo]
+    cols = st.columns(2, gap="small")
+    for n, sim in enumerate(simbolos):
+        _, nombre, que_mide, tabla = nc.FACTORES[sim]
+        actual = s.form_niveles[sim]
+        with cols[n % 2], st.container(border=True, key=f"ecq_f_{sim}"):
+            valor = tabla[actual]
+            nominal = tabla["Nominal"]
+            if abs(valor - nominal) < 1e-9:
+                chip = '<span class="ec-badge ok">Típico</span>'
+            elif (valor > nominal):
+                chip = '<span class="ec-badge need">▲ más esfuerzo</span>'
+            else:
+                chip = '<span class="ec-badge own">▼ menos esfuerzo</span>'
+            st.markdown(
+                f'<div class="ec-card-h"><span class="ec-ic">tune</span>'
+                f'<div class="t"><b>{html(nombre)}</b><span class="ec-q">{html(que_mide)}</span></div>'
+                f"{chip}</div>",
+                unsafe_allow_html=True,
+            )
+            nuevo = st.select_slider(
+                nombre, options=list(tabla), value=actual, key=f"fq_nivel_{sim}",
+                label_visibility="collapsed",
+                format_func=lambda n, t=tabla: f"{n} ({t[n]:g})",
+            )
+            if nuevo != actual:
+                s.form_niveles[sim] = nuevo
+                st.rerun()
 
 
 def _recolectar(v: dict) -> dict:
     valores = {k: val for k, val in v.items() if k.startswith("proyecto:") and k.split(":")[1] not in _FACTORES}
     for sug in _agentes(v):
         valores[sug.clave] = tuple(float(x) for x in _valor_tarjeta(sug))
-    for sug in _factores(v):
-        valores[sug.clave] = sug.recomendado if st.session_state.form_tipico else _valor_tarjeta(sug)
+    niveles = st.session_state.form_niveles
+    for sim, valor in _valores_factores().items():
+        if sim == "SCED":
+            valores["proyecto:SCED_EM"] = valor
+            valores["proyecto:SCED_pct"] = nc.SCED_PCT[niveles[sim]]
+        else:
+            valores[f"proyecto:{sim}"] = valor
     if not (valores.get("proyecto:nombre") or "").strip():
         valores["proyecto:nombre"] = "Proyecto sin nombre"
     return valores
@@ -290,7 +361,13 @@ def _paso_revisar(v: dict, al_calcular) -> None:
         ]
         propios = [s for s in _agentes(v) if st.session_state.form_store.get(f"{s.clave}::mio")]
         filas.append(fila("Parámetros de agentes", f"{9 - len(propios)} recomendados · {len(propios)} tuyos", 1))
-        filas.append(fila("Factores COCOMO", "nominales (típico)" if st.session_state.form_tipico else "personalizados", 2))
+        ajustados = _ajustados()
+        efecto = nc.efecto_relativo(_valores_factores(), valores.get("proyecto:Size"))
+        filas.append(fila(
+            "Factores COCOMO",
+            "todos típicos" if not ajustados else f"{len(ajustados)} ajustados · esfuerzo ×{efecto:.2f}",
+            2,
+        ))
         st.markdown('<div class="ec-sec2">Resumen de tus datos</div>' + "".join(filas), unsafe_allow_html=True)
     with der, st.container(border=True, key="ecq_calc"):
         listo = not faltan
